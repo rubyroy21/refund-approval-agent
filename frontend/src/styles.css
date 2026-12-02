@@ -288,49 +288,86 @@ main.public-main { max-width: 680px; }
 .inline-search input { flex: 1 1 220px; width: auto; }
 .customer-message { margin-top: 6px; }
 .banner p + p { margin-top: 6px; }
-/* Sign-in page: one card, matte panel on the left, form on the right */
-main.public-main:has(.auth-split) { max-width: 960px; }
-.auth-split { display: grid; grid-template-columns: 1fr 1fr; margin-top: 24px; background: var(--surface);
-              border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; }
-.auth-side { background: var(--matte); color: var(--matte-text); padding: 40px; display: grid; gap: 22px; align-content: start; }
-.auth-side h2 { color: #fff; font-size: 22px; line-height: 1.3; letter-spacing: -0.01em; }
-.auth-side p { margin-top: -12px; line-height: 1.55; }
-/* The small example refund: a white card, slightly tilted, like a ticket on a desk */
-.auth-preview { background: var(--surface); color: var(--ink); border-radius: var(--radius-sm); padding: 16px;
-                display: grid; gap: 6px; transform: rotate(-1.5deg); box-shadow: 0 12px 30px rgba(0, 0, 0, .35); }
-.auth-preview-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-.auth-preview-order { font-size: 12px; color: var(--ink-faint); }
-.auth-preview strong { font-size: 14px; }
-.auth-preview-amount { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
-.auth-preview-actions { display: flex; gap: 6px; margin-top: 6px; }
-.auth-fake-btn { font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 7px; border: 1px solid var(--line-strong); }
-.auth-fake-btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
-.auth-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 14px; }
-.auth-points li { display: flex; gap: 10px; align-items: center; }
-.auth-points svg { color: #8fb0ff; flex: none; }
+/* ---------- Sign-in page: a big card, form on the left, blue showcase on the right ---------- */
+.login-page { min-height: 100vh; display: grid; place-items: center; padding: 40px; background: #e7e9ee; }
+.login-card { width: 100%; max-width: 1240px; min-height: min(760px, calc(100vh - 80px)); display: grid;
+              grid-template-columns: 1fr 1.08fr; gap: 16px; padding: 16px; background: var(--surface);
+              border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 20px 50px rgba(16, 24, 40, .08); }
 
-.auth-main { padding: 40px; display: grid; align-content: center; }
-.auth-main h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin-top: 16px; }
-.auth-main > .muted { margin: 4px 0 22px; }
-.auth-main > .banner { margin-bottom: 18px; }
-.auth-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
-             background: var(--blue-wash); color: var(--blue); }
-.auth-foot { margin-top: 20px; }
-.auth-foot a { color: var(--blue); font-weight: 500; }
-.stack { display: grid; gap: 16px; }
-.stack .btn { justify-content: center; }
-.btn.big { padding-top: 12px; padding-bottom: 12px; font-size: 15px; }
-/* Password box with a show / hide eye button inside it */
-.password-field { position: relative; display: block; }
-.password-field input { padding-right: 44px; }
-.password-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px;
+.login-form-side { display: flex; flex-direction: column; padding: 40px 56px 28px; }
+.login-form-side .brand-name { font-size: 20px; }
+.login-form-wrap { width: 100%; max-width: 400px; margin: auto 0; padding: 40px 0; }
+.login-form-wrap h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.login-form-wrap > .muted { margin: 8px 0 28px; }
+.login-form-wrap > .banner { margin-bottom: 20px; }
+.login-form-wrap .stack { gap: 18px; }
+.login-form-wrap .btn.big { margin-top: 8px; }
+.login-foot { font-size: 13px; color: var(--ink-faint); }
+.login-foot a { color: var(--ink-soft); text-underline-offset: 3px; }
+.login-foot a:hover { color: var(--blue); }
+
+/* Inputs with an icon at the start (and the eye button at the end for the password) */
+.field-with-icon { position: relative; display: block; }
+.field-with-icon > svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--ink-faint);
+                         pointer-events: none; }
+.field-with-icon input { padding: 12px 44px 12px 40px; font-size: 15px; }
+.password-toggle { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px;
                    display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent;
                    color: var(--ink-faint); cursor: pointer; }
 .password-toggle:hover { background: var(--soft); color: var(--ink); }
-@media (max-width: 760px) {
-  .auth-split { grid-template-columns: 1fr; margin-top: 8px; }
-  .auth-side { display: none; }      /* phones: just the form */
-  .auth-main { padding: 28px 22px; }
+.stack { display: grid; gap: 16px; }
+.stack .btn { justify-content: center; }
+.btn.big { padding-top: 13px; padding-bottom: 13px; font-size: 15px; }
+
+/* The blue panel. Two faint rings in the corner give it some depth without a gradient. */
+.login-showcase { position: relative; overflow: hidden; border-radius: 16px; background: var(--blue); color: #fff;
+                  padding: 64px 56px; }
+.login-showcase::before, .login-showcase::after { content: ""; position: absolute; border-radius: 50%;
+                  border: 70px solid rgba(255, 255, 255, .05); pointer-events: none; }
+.login-showcase::before { width: 620px; height: 620px; left: -260px; top: -300px; }
+.login-showcase::after { width: 420px; height: 420px; left: -120px; top: -170px; border-width: 50px; }
+.login-showcase h2 { position: relative; z-index: 1; font-size: 34px; line-height: 1.18; font-weight: 600; letter-spacing: -0.025em;
+                     max-width: 15ch; }
+.login-showcase p { position: relative; z-index: 1; margin-top: 14px; max-width: 40ch; color: rgba(255, 255, 255, .78); line-height: 1.55; }
+
+/* The tablet: a dark frame, tilted and pushed off the bottom-right corner */
+.tablet { position: absolute; left: 16%; top: 58%; width: 720px; padding: 14px; border-radius: 34px; background: #0d0f12;
+          transform: rotate(-18deg); transform-origin: top left;
+          box-shadow: 0 40px 80px rgba(6, 20, 60, .45), inset 0 0 0 2px #2a2d33; }
+.tablet-screen { display: grid; grid-template-columns: 150px 1fr; height: 470px; border-radius: 22px; overflow: hidden;
+                 background: var(--page); color: var(--ink); font-size: 11px; }
+.mini-sidebar { background: var(--matte); padding: 16px 10px; display: grid; gap: 4px; align-content: start; }
+.mini-brand { display: flex; align-items: center; gap: 7px; color: #fff; font-weight: 700; font-size: 12px; margin: 0 0 12px 4px; }
+.mini-brand .brand-mark { width: 22px; height: 22px; border-radius: 6px; font-size: 12px; }
+.mini-nav { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 6px; color: var(--matte-text); }
+.mini-nav.active { background: var(--blue); color: #fff; font-weight: 600; }
+.mini-main { padding: 18px; display: grid; gap: 12px; align-content: start; }
+.mini-title { font-size: 16px; font-weight: 700; }
+.mini-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mini-kpis div, .mini-row { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.mini-kpis div { padding: 10px; display: grid; gap: 2px; }
+.mini-kpis span { color: var(--ink-faint); }
+.mini-kpis b { font-size: 15px; }
+.mini-list { display: grid; gap: 8px; }
+.mini-row { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 12px; padding: 10px 12px; }
+.mini-row > div { display: grid; }
+.mini-row > div span { color: var(--ink-faint); }
+.mini-row .status { font-size: 10px; padding: 2px 8px; }
+.mini-amount { font-size: 13px; }
+.mini-approve { background: var(--blue); color: #fff; font-weight: 600; padding: 5px 9px; border-radius: 6px; }
+
+@media (max-width: 1100px) {
+  .login-form-side { padding: 32px 36px 24px; }
+  .login-showcase { padding: 48px 40px; }
+  .login-showcase h2 { font-size: 28px; }
+}
+@media (max-width: 860px) {            /* tablets and phones: just the form */
+  .login-page { padding: 16px; place-items: start center; }
+  .login-card { grid-template-columns: 1fr; min-height: 0; max-width: 520px; }
+  .login-showcase { display: none; }
+  .login-form-side { padding: 24px 20px 20px; }
+  .login-form-wrap { padding: 36px 0 32px; }
+  .login-form-wrap h1 { font-size: 24px; }
 }
 
 /* ---------- Medium screens ---------- */

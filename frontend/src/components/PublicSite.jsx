@@ -5,6 +5,9 @@ import CustomerPage from "./CustomerPage.jsx";
 import SignInPage from "./SignInPage.jsx";
 
 export default function PublicSite({ page, config, onSignedIn }) {
+  // The sign-in page fills the whole screen (it has its own logo), so no top bar there.
+  if (page === "login") return <SignInPage config={config} onSignedIn={onSignedIn} />;
+
   return (
     <div className="public">
       <header className="public-top">
@@ -22,9 +25,7 @@ export default function PublicSite({ page, config, onSignedIn }) {
       </header>
 
       <main className="public-main">
-        {page === "login"
-          ? <SignInPage config={config} onSignedIn={onSignedIn} />
-          : <CustomerPage config={config} />}
+        <CustomerPage config={config} />
       </main>
     </div>
   );
