@@ -51,7 +51,6 @@ export default function NewRefundForm({ orders, threshold, onDone }) {
   return (
     <>
       <div className="page-head">
-        <h1>New request</h1>
         <p>Ask for a refund the way a customer would. The agent decides, and anything above {money(threshold)} goes to the review queue.</p>
       </div>
 

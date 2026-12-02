@@ -13,7 +13,6 @@ export default function AgentFlow({ threshold }) {
   return (
     <>
       <div className="page-head">
-        <h1>How it works</h1>
         <p>Every request goes through the same five steps. Each step is recorded in the audit log.</p>
       </div>
 

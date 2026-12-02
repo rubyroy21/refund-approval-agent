@@ -5,7 +5,6 @@ export default function OrdersTable({ orders, threshold }) {
   return (
     <>
       <div className="page-head">
-        <h1>Orders</h1>
         <p>The sample orders the agent looks up before it decides. Use these order numbers in a new request.</p>
       </div>
       <section className="panel flush">

@@ -105,10 +105,24 @@ export default function App() {
         </header>
 
         <main>
+          {/* Top row: the page title on the left, the main action and the reviewer on the right */}
+          <div className="topbar">
+            <h1>{PAGES.find((p) => p.id === page)?.label}</h1>
+            <div className="top-actions">
+              {page !== "new" && (
+                <a className="btn primary" href="#/new"><Icon name="plus" size={18} /> New request</a>
+              )}
+              <span className="avatar large" title={reviewer ? `Reviewing as ${reviewer}` : "No reviewer name yet"}
+                    aria-label={reviewer ? `Reviewing as ${reviewer}` : "No reviewer name yet"}>
+                {reviewer.trim().charAt(0).toUpperCase() || "?"}
+              </span>
+            </div>
+          </div>
+
           {error && <div className="banner error" role="alert">{error}</div>}
 
           {page === "queue" && (
-            <QueuePage pending={pending} stats={stats} threshold={threshold}
+            <QueuePage pending={pending} stats={stats} threshold={threshold} audit={audit}
                        reviewer={reviewer} onDone={refresh} />
           )}
           {page === "new" && <NewRefundForm orders={orders} threshold={threshold} onDone={refresh} />}

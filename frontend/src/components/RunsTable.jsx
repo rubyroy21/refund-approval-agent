@@ -16,7 +16,6 @@ export default function RunsTable({ runs }) {
   return (
     <>
       <div className="page-head">
-        <h1>All refunds</h1>
         <p>Every request the agent has handled, newest first. Select a row to read the message drafted for the customer.</p>
       </div>
       <section className="panel flush">
