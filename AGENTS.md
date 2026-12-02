@@ -78,7 +78,7 @@ START → intake → assess → gate ─(final amount > 0)→ execute → notify
   actions in a grey footer). Status pills have a coloured dot: amber = waiting, green = paid, red = rejected (class names
   `marigold` / `leaf` / `refuse`). On laptops the sidebar can collapse to a 72px icon strip (saved in localStorage
   `sidebarCollapsed`); under 900px it is a slide-in drawer from a slim top bar.
-  Sign-in page (#/login, no top bar): one big white card on grey, form on the left (logo, icons in inputs, show-password),
+  Sign-in page (#/login, no top bar): fills the whole screen, form on the left (logo, icons in inputs, show-password),
   solid blue panel on the right with a headline and a tilted tablet (`AppPreview.jsx`, static example data); phones show the form only.
   Don't add buttons for features that don't exist (no "Forgot password" / "Remember me").
   Sentence-case labels, no all-caps, no "→" in buttons; buttons say exactly what happens ("Approve ₹54,990", "Reject refund").
