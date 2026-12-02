@@ -33,7 +33,8 @@ export default function NewRefundForm({ orders, threshold, onDone }) {
       const run = await api.createRefund(orderId, reason, Number(amount));
       if (run.status === "pending_review") {
         setResult({ type: "warn", toQueue: true,
-          text: `Above ${money(threshold)}, so it's waiting in the review queue. The agent suggests ${money(run.draft_amount)}.` });
+          text: `Above ${money(threshold)}, so it's waiting in the review queue. The agent suggests ${money(run.draft_amount)}. `
+              + "Because you entered it, another reviewer must decide it." });
       } else if (run.status === "completed") {
         setResult({ type: "ok", text: `Refunded ${money(run.final_amount)} automatically. No review needed.` });
       } else {
@@ -52,7 +53,7 @@ export default function NewRefundForm({ orders, threshold, onDone }) {
     <>
       <div className="page-head">
         <h1>New request</h1>
-        <p>Ask for a refund the way a customer would. The agent decides, and anything above {money(threshold)} goes to the review queue.</p>
+        <p>Enter a refund for a customer (for example after a phone call). The agent decides, and anything above {money(threshold)} goes to the review queue for another reviewer.</p>
       </div>
 
       <section className="panel">

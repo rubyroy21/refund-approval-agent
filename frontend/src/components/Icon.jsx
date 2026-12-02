@@ -9,6 +9,9 @@ const PATHS = {
   menu: "M4 7h16M4 12h16M4 17h16",
   close: "M6 6l12 12M18 6L6 18",
   check: "M5 12.5l4.5 4.5L19 7.5",
+  logout: "M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 16l-4-4 4-4M5 12h11",
+  lock: "M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z",
+  search: "M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM20 20l-4-4",
   refresh: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
   rupee: "M7 5h10M7 9.5h10M9 5c5 0 5 9 0 9H7l7 6",
   collapse: "M11 17l-5-5 5-5M18 17l-5-5 5-5",   // two arrows pointing left

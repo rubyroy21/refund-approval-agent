@@ -36,3 +36,15 @@ USE_REAL_AI = AI_MODE == "claude" or (AI_MODE == "auto" and bool(ANTHROPIC_API_K
 
 # Where LangGraph saves paused runs, so they survive a server restart.
 CHECKPOINT_PATH = os.getenv("CHECKPOINT_PATH", "checkpoints.db")
+
+# Reviewer accounts: the people who may sign in and approve, edit or reject refunds.
+# Format:  username:password:Display name  - separate several accounts with commas.
+# Set this in .env (never in the code). With no accounts, nobody can sign in.
+REVIEWERS = os.getenv("REVIEWERS", "")
+
+# A long random secret used to sign sign-in tokens. If it is empty, a random one is
+# made each time the server starts (then everyone must sign in again after a restart).
+SECRET_KEY = os.getenv("SECRET_KEY", "")
+
+# How many hours a sign-in lasts before the reviewer must sign in again.
+TOKEN_HOURS = float(os.getenv("TOKEN_HOURS", "8"))

@@ -1,12 +1,40 @@
 // api.js - every call from the page to the FastAPI server lives here.
 
+// ---------- Sign-in token ----------
+// After a reviewer signs in, the server gives us a token. We keep it in this
+// browser and send it with every request ("Authorization: Bearer <token>").
+const TOKEN_KEY = "reviewerToken";
+
+export function getToken() {
+  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
+}
+export function setToken(token) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch { /* private browsing: the sign-in just won't be remembered */ }
+}
+
+// App.jsx tells us what to do when the server says "you are not signed in" (401),
+// e.g. because the token expired: forget the token and show the sign-in page.
+let onSignedOut = () => {};
+export function whenSignedOut(callback) { onSignedOut = callback; }
+
 async function request(path, options = {}) {
+  const token = getToken();
   const response = await fetch(path, {
-    headers: { "Content-Type": "application/json" },
     ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
   });
   const data = await response.json().catch(() => null);
 
+  if (response.status === 401 && token) {
+    setToken(null);
+    onSignedOut();
+  }
   if (!response.ok) {
     // FastAPI sends errors as {"detail": "..."} or {"detail": [{msg: ...}, ...]}
     const detail = data?.detail;
@@ -19,7 +47,16 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  // Sign-in
+  login: (username, password) =>
+    request("/login", { method: "POST", body: JSON.stringify({ username, password }) }),
+  me: () => request("/me"),
+
+  // Public (no sign-in needed)
   config: () => request("/config"),
+  refundStatus: (runId) => request(`/refunds/${encodeURIComponent(runId.trim())}/status`),
+
+  // Reviewers only
   stats: () => request("/stats"),
   orders: () => request("/orders"),
   allRefunds: () => request("/refunds"),

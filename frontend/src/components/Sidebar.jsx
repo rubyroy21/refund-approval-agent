@@ -1,5 +1,5 @@
 // Sidebar.jsx - the matte black bar on the left: app name, page links,
-// and at the bottom the reviewer's name, the AI mode and the threshold.
+// and at the bottom who is signed in, the threshold, the AI mode and "Sign out".
 //
 // Two extra modes:
 //   - Collapsed (laptop screens): the "Collapse sidebar" button shrinks it to a
@@ -11,7 +11,7 @@ import { PAGE_GROUPS } from "../pages.js";
 import Icon from "./Icon.jsx";
 
 export default function Sidebar({ page, open, onClose, collapsed, onToggleCollapse, pendingCount,
-                                  reviewer, onReviewerChange, aiMode, threshold }) {
+                                  user, onSignOut, aiMode, threshold }) {
   // Close the drawer with the Escape key.
   useEffect(() => {
     if (!open) return;
@@ -61,21 +61,25 @@ export default function Sidebar({ page, open, onClose, collapsed, onToggleCollap
         </nav>
 
         <div className="sidebar-foot">
-          {/* Collapsed: no room for the name box, so the reviewer's first letter is shown
-              instead. Clicking it opens the sidebar again so the name can be changed.
-              (CSS decides which one is visible, so the phone drawer always gets the full box.) */}
+          {/* Collapsed: only the reviewer's first letter fits. Clicking it opens the sidebar again.
+              (CSS decides which one is visible, so the phone drawer always gets the full block.) */}
           {collapsed && (
             <button className="reviewer-avatar" onClick={onToggleCollapse}
-                    title={reviewer ? `Reviewing as ${reviewer}` : "Add your reviewer name"}
-                    aria-label={reviewer ? `Reviewing as ${reviewer}. Expand sidebar to change` : "Expand sidebar to add your reviewer name"}>
-              {reviewer.trim().charAt(0).toUpperCase() || "?"}
+                    title={`Signed in as ${user.name}`}
+                    aria-label={`Signed in as ${user.name}. Expand sidebar`}>
+              {user.name.charAt(0).toUpperCase()}
             </button>
           )}
-          <label className="reviewer">
-            <span>You are reviewing as</span>
-            <input value={reviewer} onChange={(e) => onReviewerChange(e.target.value)}
-                   placeholder="Type your name" maxLength={100} />
-          </label>
+          <div className="reviewer">
+            <span className="avatar" aria-hidden="true">{user.name.charAt(0).toUpperCase()}</span>
+            <div className="reviewer-text">
+              <span>Signed in as</span>
+              <strong>{user.name}</strong>
+            </div>
+            <button className="icon-button sign-out" onClick={onSignOut} title="Sign out" aria-label="Sign out">
+              <Icon name="logout" size={18} />
+            </button>
+          </div>
           <dl className="side-facts">
             <div><dt>Needs review above</dt><dd>{money(threshold)}</dd></div>
             <div><dt>Decisions drafted by</dt><dd>{aiMode ?? "…"}</dd></div>

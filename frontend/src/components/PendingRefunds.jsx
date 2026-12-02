@@ -1,12 +1,13 @@
 // PendingRefunds.jsx - refunds waiting for a human, with Approve / Edit / Reject.
 // Each button calls POST /refunds/{id}/decision, which resumes the paused graph.
-import { useEffect, useState } from "react";
+// The server records the signed-in reviewer as the person who decided.
+import { useState } from "react";
 import { api, money, when } from "../api.js";
 import Icon from "./Icon.jsx";
 
 const SUGGESTION = { approve: "full refund", partial: "partial refund", deny: "no refund" };
 
-export default function PendingRefunds({ pending, reviewer, onDone }) {
+export default function PendingRefunds({ pending, username, onDone }) {
   if (pending.length === 0) {
     return (
       <div className="empty">
@@ -19,12 +20,12 @@ export default function PendingRefunds({ pending, reviewer, onDone }) {
   }
   return (
     <div className="queue">
-      {pending.map((r) => <ReviewCard key={r.run_id} refund={r} reviewer={reviewer} onDone={onDone} />)}
+      {pending.map((r) => <ReviewCard key={r.run_id} refund={r} username={username} onDone={onDone} />)}
     </div>
   );
 }
 
-function ReviewCard({ refund, reviewer, onDone }) {
+function ReviewCard({ refund, username, onDone }) {
   // mode: "view" (three buttons) | "edit" (change amount/reason) | "reject" (give a reason)
   const [mode, setMode] = useState("view");
   const [amount, setAmount] = useState(String(refund.draft_amount ?? ""));
@@ -34,18 +35,13 @@ function ReviewCard({ refund, reviewer, onDone }) {
   const [error, setError] = useState("");
 
   const tooMuch = amount !== "" && Number(amount) > refund.amount_paid;
-
-  // When the reviewer types their name, clear any old "add your name" error.
-  useEffect(() => { setError(""); }, [reviewer]);
+  // The "four eyes" rule: if you typed this request in, someone else must decide it.
+  const enteredByMe = refund.requested_by === username;
 
   async function send(decision) {
-    if (!reviewer.trim()) {
-      setError("Add your name in the Reviewer box at the top. Finance records who made each decision.");
-      return;
-    }
     setBusy(true); setError("");
     try {
-      await api.decide(refund.run_id, { reviewer: reviewer.trim(), ...decision });
+      await api.decide(refund.run_id, decision);
       onDone(); // reload the data; this card leaves the queue
     } catch (err) {
       setError(err.message);
@@ -90,7 +86,10 @@ function ReviewCard({ refund, reviewer, onDone }) {
 
       {/* Bottom strip: the reviewer's buttons (or the edit / reject form) */}
       <div className="review-foot">
-        {mode === "view" && (
+        {enteredByMe && (
+          <p className="muted small">You entered this request, so another reviewer must decide it.</p>
+        )}
+        {mode === "view" && !enteredByMe && (
           <div className="actions">
             <button className="btn approve" disabled={busy} onClick={() => send({ action: "approve" })}>
               {refund.draft_amount > 0 ? `Approve ${money(refund.draft_amount)}` : "Approve no refund"}

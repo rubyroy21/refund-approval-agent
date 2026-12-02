@@ -4,7 +4,7 @@ import Icon from "./Icon.jsx";
 import PendingRefunds from "./PendingRefunds.jsx";
 import RefreshButton from "./RefreshButton.jsx";
 
-export default function QueuePage({ pending, stats, threshold, reviewer, onDone, updatedAt }) {
+export default function QueuePage({ pending, stats, threshold, username, onDone, updatedAt }) {
   return (
     <>
       <div className="page-head with-action">
@@ -37,7 +37,7 @@ export default function QueuePage({ pending, stats, threshold, reviewer, onDone,
       {pending.length > 0 && (
         <h2 className="section-title">Waiting for your decision <span className="badge">{pending.length}</span></h2>
       )}
-      <PendingRefunds pending={pending} reviewer={reviewer} onDone={onDone} />
+      <PendingRefunds pending={pending} username={username} onDone={onDone} />
     </>
   );
 }

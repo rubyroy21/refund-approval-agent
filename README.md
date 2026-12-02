@@ -12,6 +12,7 @@ Built with **LangGraph** (agent graph with human-in-the-loop), **Claude** (decis
 
 - [Architecture](#architecture)
 - [Run it with Docker](#run-it-with-docker)
+- [Reviewer sign-in](#reviewer-sign-in)
 - [Set the approval threshold](#set-the-approval-threshold)
 - [All settings](#all-settings)
 - [API](#api)
@@ -89,16 +90,37 @@ You need [Docker](https://docs.docker.com/get-docker/) with Docker Compose.
 ```bash
 git clone https://github.com/rubyroy21/refund-approval-agent.git
 cd refund-approval-agent
-cp .env.example .env        # optional: add your ANTHROPIC_API_KEY here
+cp .env.example .env        # then set reviewer passwords (and optionally ANTHROPIC_API_KEY)
 docker compose up --build
 ```
 
-Open **http://localhost:8000**. Health check: **http://localhost:8000/health** → `{"status":"ok"}`.
+Open **http://localhost:8000**: customers ask for a refund there; reviewers click *Reviewer sign in*. Health check: **http://localhost:8000/health** → `{"status":"ok"}`.
 
 - No API key? It still works: decisions are drafted by the built-in offline rules (the sidebar shows *Offline rules*).
 - Add demo data: `docker compose exec app python reset_demo.py --samples`
 - Stop: `docker compose down` (data is kept). `docker compose down -v` **deletes** the data volume.
 - Use another port: `APP_PORT=8080 docker compose up --build`
+
+---
+
+## Reviewer sign-in
+
+The app has two sides:
+
+- **Customers** (no sign-in): ask for a refund and check it later with the reference they are given. They see only the result, never the agent's notes.
+- **Reviewers** (sign-in required): the review queue, all refunds, the audit log and the orders.
+
+Reviewer accounts are set by whoever runs the server, in `.env` (never in the repo):
+
+```bash
+# .env   username:password:Display name, separated by commas
+REVIEWERS=priya:a-long-random-password:Priya (Finance),sam:another-long-password:Sam (Finance)
+SECRET_KEY=paste-the-output-of: python3 -c "import secrets; print(secrets.token_hex(32))"
+```
+
+- Passwords are stored in memory only as salted PBKDF2 hashes; sign-in returns a signed token that expires after `TOKEN_HOURS`.
+- The audit log records the **signed-in reviewer's name**, so nobody can decide under someone else's name.
+- **Four-eyes rule:** a reviewer who enters a refund for a customer cannot decide that refund; another reviewer must.
 
 ---
 
@@ -136,6 +158,9 @@ All settings come from environment variables (or `.env`). See [`.env.example`](.
 | `AI_MODE` | `auto` | `auto` (Claude if a key is set), `claude`, or `rules` (always offline). |
 | `DATABASE_PATH` | `refunds.db` (`/data/refunds.db` in Docker) | Orders, payments, requests and audit log. |
 | `CHECKPOINT_PATH` | `checkpoints.db` (`/data/checkpoints.db` in Docker) | LangGraph checkpoints (paused runs). |
+| `REVIEWERS` | *(empty)* | Reviewer accounts: `username:password:Display name`, comma-separated. Never commit it. |
+| `SECRET_KEY` | *(random at start-up)* | Signs sign-in tokens. Set it so sign-ins survive a restart. |
+| `TOKEN_HOURS` | `8` | How long a sign-in lasts. |
 | `PORT` | `8000` | Port inside the container (hosting services often set this). |
 | `APP_PORT` | `8000` | Port on your computer for `docker compose`. |
 
@@ -145,26 +170,31 @@ All settings come from environment variables (or `.env`). See [`.env.example`](.
 
 Interactive docs: **http://localhost:8000/docs**
 
-| Method | Path | Description |
-|---|---|---|
-| `POST` | `/refunds` | Start a run. Body: `{"order_id": "1002", "reason": "...", "amount": 2999}`. Returns `completed`, `rejected` or `pending_review`. |
-| `GET` | `/refunds/pending` | Runs waiting for a human decision. |
-| `POST` | `/refunds/{id}/decision` | Resume a paused run. Body: `{"action": "approve" \| "edit" \| "reject", "reviewer": "Priya", "amount": 1200, "reason": "..."}`. `amount` is required for `edit`. |
-| `GET` | `/health` | `{"status": "ok"}` when the app and database work. |
-| `GET` | `/refunds`, `/refunds/{id}` | All runs / one run. |
-| `GET` | `/audit` | Audit log, newest first. |
-| `GET` | `/orders`, `/stats`, `/config` | Data for the UI (`/config` never returns the API key). |
+| Method | Path | Who | Description |
+|---|---|---|---|
+| `POST` | `/refunds` | anyone | Start a run. Body: `{"order_id": "1002", "reason": "...", "amount": 2999}`. Returns `completed`, `rejected` or `pending_review`. Customers get a short answer; a signed-in reviewer gets the full row. |
+| `GET` | `/refunds/{id}/status` | anyone | A customer checks their refund by reference. |
+| `POST` | `/login` | anyone | Body: `{"username": "...", "password": "..."}`. Returns a token. |
+| `GET` | `/health`, `/config` | anyone | Health check; threshold and AI mode (never the API key or passwords). |
+| `GET` | `/refunds/pending` | reviewer | Runs waiting for a human decision. |
+| `POST` | `/refunds/{id}/decision` | reviewer | Resume a paused run. Body: `{"action": "approve" \| "edit" \| "reject", "amount": 1200, "reason": "..."}`. `amount` is required for `edit`. The reviewer is the signed-in account. |
+| `GET` | `/me`, `/refunds`, `/refunds/{id}`, `/audit`, `/orders`, `/stats` | reviewer | Who is signed in; all runs; one run; audit log; orders; numbers. |
 
-Errors: `422` invalid input, `404` unknown refund id, `409` refund already decided.
+"Reviewer" endpoints need the header `Authorization: Bearer <token>`.
+Errors: `401` not signed in, `403` deciding a refund you entered yourself, `404` unknown refund id, `409` refund already decided, `422` invalid input.
 
 ```bash
-# start a refund that needs review
+# a customer starts a refund that needs review
 curl -X POST localhost:8000/refunds -H 'content-type: application/json' \
      -d '{"order_id":"1002","reason":"I changed my mind","amount":2999}'
 
-# approve it
-curl -X POST localhost:8000/refunds/<run_id>/decision -H 'content-type: application/json' \
-     -d '{"action":"approve","reviewer":"Priya (Finance)"}'
+# a reviewer signs in (use your own username and password from .env)
+TOKEN=$(curl -s -X POST localhost:8000/login -H 'content-type: application/json' \
+     -d '{"username":"priya","password":"YOUR-PASSWORD"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
+
+# ...and approves it
+curl -X POST localhost:8000/refunds/<run_id>/decision -H "Authorization: Bearer $TOKEN" \
+     -H 'content-type: application/json' -d '{"action":"approve"}'
 ```
 
 ---
@@ -177,13 +207,13 @@ python3 -m venv .venv
 .venv/bin/pytest -v
 ```
 
-51 tests, about 2 seconds. They use a temporary database and the offline rules, so they never touch your data and never call the paid API.
+71 tests, about 3 seconds. They use a temporary database and the offline rules, so they never touch your data and never call the paid API.
 
 | File | Covers |
 |---|---|
 | `tests/test_nodes.py` | Each graph step: order lookup, rule decisions, AI amount clamping, fallback when Claude fails, customer messages. |
 | `tests/test_graph.py` | Auto refunds, pausing at the gate, approve / edit / reject, threshold from config, no double refunds, **pending refund survives a restart**. |
-| `tests/test_api.py` | Every endpoint, including `422`, `404` and `409` responses. |
+| `tests/test_api.py` | Every endpoint and error code; sign-in (wrong password, expired / tampered tokens); reviewer pages need sign-in; the audit log uses the signed-in name; the four-eyes rule. |
 | `tests/test_money.py` | Rupee formatting with Indian digit grouping (₹1,00,000). |
 
 ---
@@ -229,7 +259,7 @@ A real export from three runs: one paid automatically, one edited by Finance, on
 | 2026-12-02 07:17:26 | `377695d2d4` | system | sent_for_review | ₹54,990 | Above the ₹100 threshold |
 | 2026-12-02 07:17:26 | `377695d2d4` | Sam (Support) | rejected | ₹0 | Damage was caused by a drop, not a defect. |
 
-Actors: `customer` (the request), `agent (claude)` or `agent (rules)` (the draft), `system` (automatic steps and payments), or the **reviewer's name** (human decisions). The full log is at `GET /audit` and on the *Audit log* page.
+Actors: `customer` (a request from the public page) or a reviewer's name (a request a reviewer entered), `agent (claude)` or `agent (rules)` (the draft), `system` (automatic steps and payments), or the **signed-in reviewer's name** (human decisions). The full log is at `GET /audit` and on the *Audit log* page.
 
 ---
 
@@ -250,13 +280,14 @@ For live-reloading UI work, also run `cd frontend && npm run dev` and open http:
 
 ```
 config.py            settings from environment / .env
+auth.py              reviewer accounts, password hashing, signed sign-in tokens
 database.py          SQLite tables and helpers (orders, refund_requests, payments, audit_log)
 money.py             rupee formatting (₹12,34,567)
 nodes.py             the five graph steps
 graph.py             builds the graph + checkpointer; start_refund() and submit_decision()
 main.py              FastAPI endpoints; serves the built React UI
 reset_demo.py        empties demo data; --samples adds example refunds
-frontend/            React (Vite) reviewer UI: sidebar, review queue, new request, refunds, audit log
+frontend/            React (Vite) UI: public customer page + sign-in; reviewer sidebar, queue, refunds, audit log
 tests/               pytest suite
 Dockerfile           Node stage builds the UI, Python stage runs the app (non-root)
 docker-compose.yml   one service + the refund-data volume at /data
@@ -271,6 +302,7 @@ AGENTS.md            guidance for AI coding agents working on this repo
 - **Never trust the model blindly:** Claude must answer in a fixed JSON schema; amounts are clamped to what can be refunded; a deny means ₹0.
 - **Review cannot be skipped:** the gate uses the larger of the requested and drafted amounts.
 - **Always works:** if Claude is unavailable, offline rules draft the decision, and a server-side fallback model is used if the main model declines.
-- **Accountability:** a decision requires a reviewer name (enforced by both the UI and the API); every step is in the audit log with a UTC timestamp.
+- **Accountability:** reviewers sign in, and the audit log records the signed-in account (not a typed name); every step is logged with a UTC timestamp.
+- **Four eyes:** a reviewer cannot decide a refund they entered themselves.
 - **No double refunds:** refunds already paid for an order are subtracted before deciding; a refund can be decided only once (`409`).
 - **No secrets in the repo or image:** keys live in `.env` (git-ignored, docker-ignored) and are read at runtime.

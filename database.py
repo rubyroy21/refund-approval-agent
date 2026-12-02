@@ -67,6 +67,7 @@ def init_db():
                 draft_reason     TEXT,
                 final_amount     REAL,
                 customer_message TEXT,
+                requested_by     TEXT,            -- reviewer username if a reviewer entered it, else NULL
                 created_at       TEXT NOT NULL,
                 updated_at       TEXT NOT NULL
             );
@@ -91,6 +92,10 @@ def init_db():
             );
             """
         )
+        # Databases made before reviewer login don't have the requested_by column yet: add it.
+        columns = [row["name"] for row in conn.execute("PRAGMA table_info(refund_requests)")]
+        if "requested_by" not in columns:
+            conn.execute("ALTER TABLE refund_requests ADD COLUMN requested_by TEXT")
         # INSERT OR IGNORE = skip orders that are already there.
         conn.executemany(
             "INSERT OR IGNORE INTO orders VALUES (?, ?, ?, ?, ?, ?)", SAMPLE_ORDERS
@@ -137,13 +142,13 @@ def total_refunded(order_id):
 
 # ---------- Refund requests (one per agent run) ----------
 
-def create_request(run_id, order_id, reason, amount):
+def create_request(run_id, order_id, reason, amount, requested_by=None):
     with get_connection() as conn:
         conn.execute(
             """INSERT INTO refund_requests
-               (run_id, order_id, customer_reason, requested_amount, status, created_at, updated_at)
-               VALUES (?, ?, ?, ?, 'running', ?, ?)""",
-            (run_id, order_id, reason, amount, now(), now()),
+               (run_id, order_id, customer_reason, requested_amount, status, requested_by, created_at, updated_at)
+               VALUES (?, ?, ?, ?, 'running', ?, ?, ?)""",
+            (run_id, order_id, reason, amount, requested_by, now(), now()),
         )
 
 

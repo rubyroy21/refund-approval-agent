@@ -104,11 +104,17 @@ def _run_safely(run_id, graph_input):
     return _save_outcome(run_id)
 
 
-def start_refund(order_id: str, reason: str, amount: float) -> dict:
-    """Start a new refund run. Returns the refund_requests row."""
+def start_refund(order_id: str, reason: str, amount: float, requested_by: dict | None = None) -> dict:
+    """Start a new refund run. Returns the refund_requests row.
+
+    requested_by is the signed-in reviewer's account when a reviewer types the request
+    in for a customer (None when the customer sends it themselves).
+    """
     run_id = uuid.uuid4().hex[:10]   # a short random id, e.g. "3f9a1c0b7e"
-    database.create_request(run_id, order_id, reason, amount)
-    database.add_audit(run_id, actor="customer", action="requested", amount=amount, details=reason)
+    database.create_request(run_id, order_id, reason, amount,
+                            requested_by=requested_by["username"] if requested_by else None)
+    actor = requested_by["name"] if requested_by else "customer"
+    database.add_audit(run_id, actor=actor, action="requested", amount=amount, details=reason)
 
     first_state = {"run_id": run_id, "order_id": order_id,
                    "customer_reason": reason, "requested_amount": amount}
@@ -117,8 +123,13 @@ def start_refund(order_id: str, reason: str, amount: float) -> dict:
 
 
 def submit_decision(run_id: str, action: str, reviewer: str,
-                    amount: float | None = None, reason: str | None = None) -> dict:
-    """A human's decision on a paused run: action is "approve", "edit" or "reject"."""
+                    amount: float | None = None, reason: str | None = None,
+                    reviewer_username: str | None = None) -> dict:
+    """A human's decision on a paused run: action is "approve", "edit" or "reject".
+
+    reviewer is the name written in the audit log. reviewer_username (the signed-in
+    account) is used for the "four eyes" rule: you can't decide a refund you asked for.
+    """
     if action not in ("approve", "edit", "reject"):
         raise ValueError("action must be approve, edit or reject")
     if action == "edit" and amount is None:
@@ -130,6 +141,8 @@ def submit_decision(run_id: str, action: str, reviewer: str,
             raise LookupError(f"No refund with id {run_id}")
         if request["status"] != "pending_review":
             raise ValueError(f"Refund {run_id} is not waiting for review (status: {request['status']})")
+        if reviewer_username and request.get("requested_by") == reviewer_username:
+            raise PermissionError("You entered this refund request yourself, so a different reviewer must decide it.")
 
         # Command(resume=...) wakes the paused gate up. Inside gate(),
         # interrupt() now returns this dictionary.

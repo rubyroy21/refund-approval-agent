@@ -29,14 +29,16 @@ Keep code **simple, readable and commented for a beginner**. Prefer clear over c
 ## Project layout
 
 ```
-config.py        settings from env / .env (threshold, model, AI mode, DB paths)
+config.py        settings from env / .env (threshold, model, AI mode, DB paths, reviewers, secret key)
+auth.py          reviewer accounts from REVIEWERS, PBKDF2 password hashes, HMAC-signed sign-in tokens
 database.py      SQLite tables + helper functions (mock orders, payments, audit log)
 nodes.py         the 5 graph steps: intake, assess, gate, execute, notify
 graph.py         builds the graph; start_refund() and submit_decision() helpers
-main.py          FastAPI app and endpoints; serves the built React app
+main.py          FastAPI app and endpoints (public + reviewer-only via Depends); serves the built React app
 reset_demo.py    empties demo tables (never deletes the DB files: the server holds them open); --samples adds example refunds
 money.py         format_inr(): rupee formatting with Indian digit grouping (₹12,34,567)
-frontend/        React reviewer UI (Vite). src/App.jsx loads data + picks the page; src/pages.js = sidebar pages in groups
+frontend/        React UI (Vite). Not signed in: PublicSite (CustomerPage #/request, SignInPage #/login).
+                 Signed in: src/App.jsx loads data + picks the page; src/pages.js = sidebar pages in groups
                  (hash routing: #/queue, #/new, #/refunds, #/audit, #/orders, #/how); src/components/ = one file
                  per page/part; src/api.js = every server call + money()/when() formatters (en-IN).
                  `npm run build` → frontend/dist, served by FastAPI at / (index.html sent with no-cache)
@@ -78,7 +80,11 @@ START → intake → assess → gate ─(final amount > 0)→ execute → notify
   `sidebarCollapsed`); under 900px it is a slide-in drawer from a slim top bar.
   Sentence-case labels, no all-caps, no "→" in buttons; buttons say exactly what happens ("Approve ₹54,990", "Reject refund").
 - A new API path must also be added to the dev proxy list in `frontend/vite.config.js`.
-- A decision always needs a reviewer name (the UI blocks the buttons without one; the API requires it).
+- **Sign-in:** reviewer endpoints use `Depends(signed_in_reviewer)` (401 without a valid token). Public: `POST /refunds`,
+  `GET /refunds/{id}/status`, `POST /login`, `GET /health`, `GET /config`. Customers only ever get `customer_view()`.
+  The audit actor for a decision is the signed-in account's name; never accept a reviewer name from the request body.
+- **Four-eyes rule:** a reviewer cannot decide a refund they entered (`requested_by`); `submit_decision` raises
+  `PermissionError` → 403. Accounts live only in `.env` (`REVIEWERS`, `SECRET_KEY`); never commit or print passwords.
 - Keep the offline rules mode working: the demo must run with no API key.
 - Docker: one image (Node stage builds React, Python stage runs it), non-root user, both DBs in `/data`
   (named volume `refund-data`), port from `$PORT`, `HEALTHCHECK` hits `/health`. `.env` is read at runtime via
@@ -109,10 +115,11 @@ docker compose down                                                   # stop (da
        (errors: 404 unknown id, 409 already decided, 422 bad input)
 - [x] 6. React frontend: stats, flow diagram, orders, new-request form, pending list with
        Approve / Edit / Reject, all runs, audit log (no polling: loads once, reloads after each action, plus a Refresh button)
-- [x] 7. Tests (pytest, 51): nodes, graph pause/resume/restart, API endpoints and error codes
+- [x] 7. Tests (pytest, 71): nodes, graph pause/resume/restart, API endpoints and error codes
 - [x] 8. `Dockerfile` + `docker-compose.yml` with a persistent volume for both SQLite files
        (verified: pending refund survives `restart` and `down`/`up`)
 - [x] 9. README: architecture diagram, run, deploy, tests, threshold setting, audit log sample; push to GitHub
+- [x] 9b. Reviewer sign-in, customer page, four-eyes rule
 - [ ] 10. Deploy to a public URL; `/health` live
 - [ ] 11. Demo script for a 5–8 minute recording (on the public URL, no API keys on screen)
 

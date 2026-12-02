@@ -29,7 +29,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy the app code and the built React page.
-COPY config.py database.py money.py nodes.py graph.py main.py reset_demo.py ./
+COPY config.py auth.py database.py money.py nodes.py graph.py main.py reset_demo.py ./
 COPY --from=frontend /frontend/dist ./frontend/dist
 
 # Run as a normal user, not root (safer), and let it write to /data.

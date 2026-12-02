@@ -2,28 +2,38 @@
 main.py - the web server (FastAPI).
 
 Endpoints from the brief:
-    POST /refunds                  start a new refund run
-    GET  /refunds/pending          runs waiting for a human decision
-    POST /refunds/{id}/decision    approve, edit or reject a waiting run
+    POST /refunds                  start a new refund run                 (anyone: customers use this)
+    GET  /refunds/pending          runs waiting for a human decision      (reviewers only)
+    POST /refunds/{id}/decision    approve, edit or reject a waiting run  (reviewers only)
+
+Sign-in:
+    POST /login                    username + password -> a sign-in token
+    GET  /me                       who is signed in                       (reviewers only)
 
 Extra endpoints:
     GET  /health                   "is the app alive?" (used by Docker and the host)
-    GET  /refunds                  every run, newest first
-    GET  /refunds/{id}             one run
-    GET  /audit                    the audit log (who decided what, and when)
-    GET  /orders, /stats, /config  data for the reviewer page
+    GET  /config                   threshold and AI mode, for the page    (anyone)
+    GET  /refunds/{id}/status      a customer checks their own refund     (anyone with the reference)
+    GET  /refunds, /refunds/{id}   every run / one run                    (reviewers only)
+    GET  /audit                    who decided what, and when             (reviewers only)
+    GET  /orders, /stats           data for the reviewer pages            (reviewers only)
 
-Try them all at http://localhost:8000/docs
+"Reviewers only" means the request must carry a valid token:  Authorization: Bearer <token>
+Without one the server answers 401.
+
+Try them all at http://localhost:8000/docs  (use the "Authorize" button after POST /login)
 Run it with:   .venv/bin/uvicorn main:app --reload
 """
 from pathlib import Path
 from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+import auth
 import config
 import database
 import graph
@@ -32,6 +42,27 @@ app = FastAPI(title="Refund Approval Agent")
 
 # Create the tables and sample orders when the server starts.
 database.init_db()
+
+
+# ---------------------------------------------------------------------------
+# Who is calling? These two small functions read the sign-in token.
+# FastAPI runs them before an endpoint when the endpoint asks for them with Depends(...).
+# ---------------------------------------------------------------------------
+bearer = HTTPBearer(auto_error=False)   # reads "Authorization: Bearer <token>" if it is there
+
+
+def signed_in_reviewer(credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer)) -> dict:
+    """Reviewers-only endpoints use this: no valid token -> 401."""
+    account = auth.read_token(credentials.credentials) if credentials else None
+    if account is None:
+        raise HTTPException(status_code=401, detail="Please sign in as a reviewer.",
+                            headers={"WWW-Authenticate": "Bearer"})
+    return account
+
+
+def maybe_reviewer(credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer)) -> Optional[dict]:
+    """Public endpoints use this: the account if a reviewer is signed in, otherwise None."""
+    return auth.read_token(credentials.credentials) if credentials else None
 
 
 # ---------------------------------------------------------------------------
@@ -45,44 +76,84 @@ class RefundRequest(BaseModel):
 
 
 class Decision(BaseModel):
+    # Who decided is NOT sent in the body any more: it is the signed-in reviewer.
     action: Literal["approve", "edit", "reject"]
-    reviewer: str = Field(min_length=1, max_length=100, examples=["Priya (Finance)"],
-                          description="Who is deciding - saved in the audit log")
     amount: Optional[float] = Field(default=None, ge=0, description="New amount (for edit)")
     reason: Optional[str] = Field(default=None, max_length=1000, description="New reason (edit or reject)")
+
+
+class Login(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=1, max_length=200)
+
+
+# What a customer is allowed to see about their refund (not the agent's notes).
+CUSTOMER_FIELDS = ("run_id", "order_id", "status", "requested_amount", "final_amount",
+                   "customer_message", "created_at")
+
+
+def customer_view(request: dict) -> dict:
+    return {key: request.get(key) for key in CUSTOMER_FIELDS}
+
+
+# ---------------------------------------------------------------------------
+# Sign-in
+# ---------------------------------------------------------------------------
+@app.post("/login")
+def login(body: Login):
+    """Swap a reviewer's username and password for a sign-in token."""
+    account = auth.check_login(body.username, body.password)
+    if account is None:
+        raise HTTPException(status_code=401, detail="Wrong username or password.")
+    return {"token": auth.make_token(account["username"]), **auth.public_account(account)}
+
+
+@app.get("/me")
+def me(reviewer: dict = Depends(signed_in_reviewer)):
+    """Who is signed in (the page uses this to check a saved token still works)."""
+    return auth.public_account(reviewer)
 
 
 # ---------------------------------------------------------------------------
 # The three endpoints from the brief
 # ---------------------------------------------------------------------------
 @app.post("/refunds", status_code=201)
-def create_refund(body: RefundRequest):
-    """Start the agent. Small refunds finish straight away; big ones come back as pending_review."""
-    return graph.start_refund(body.order_id.strip(), body.reason.strip(), body.amount)
+def create_refund(body: RefundRequest, reviewer: Optional[dict] = Depends(maybe_reviewer)):
+    """Start the agent. Small refunds finish straight away; big ones come back as pending_review.
+
+    Customers get a short answer (status, amount, message). A signed-in reviewer gets the
+    full row, including what the agent suggested.
+    """
+    result = graph.start_refund(body.order_id.strip(), body.reason.strip(), body.amount, requested_by=reviewer)
+    return result if reviewer else customer_view(result)
 
 
 @app.get("/refunds/pending")
-def pending_refunds():
+def pending_refunds(reviewer: dict = Depends(signed_in_reviewer)):
     """Every run that is paused at the gate, waiting for a human."""
     return database.list_requests(status="pending_review")
 
 
 @app.post("/refunds/{run_id}/decision")
-def decide_refund(run_id: str, body: Decision):
-    """A reviewer approves, edits or rejects. This resumes the paused graph."""
+def decide_refund(run_id: str, body: Decision, reviewer: dict = Depends(signed_in_reviewer)):
+    """A reviewer approves, edits or rejects. This resumes the paused graph.
+    The audit log records the signed-in reviewer's name."""
     if body.action == "edit" and body.amount is None:
         raise HTTPException(status_code=422, detail="An edit needs a new amount.")
     try:
-        return graph.submit_decision(run_id, body.action, body.reviewer.strip(),
-                                     amount=body.amount, reason=body.reason)
-    except LookupError as err:   # no such refund
+        return graph.submit_decision(run_id, body.action, reviewer["name"],
+                                     amount=body.amount, reason=body.reason,
+                                     reviewer_username=reviewer["username"])
+    except LookupError as err:      # no such refund
         raise HTTPException(status_code=404, detail=str(err))
-    except ValueError as err:    # e.g. already decided
+    except PermissionError as err:  # the reviewer asked for this refund themselves
+        raise HTTPException(status_code=403, detail=str(err))
+    except ValueError as err:       # e.g. already decided
         raise HTTPException(status_code=409, detail=str(err))
 
 
 # ---------------------------------------------------------------------------
-# Health check
+# Health check (public: Docker and the host call it)
 # ---------------------------------------------------------------------------
 @app.get("/health")
 def health():
@@ -96,16 +167,39 @@ def health():
 
 
 # ---------------------------------------------------------------------------
-# Extra read-only endpoints for the reviewer page
+# Public: settings for the page, and a customer's own refund status
+# ---------------------------------------------------------------------------
+@app.get("/config")
+def get_config():
+    """Tell the page which settings we are using (never the API key or any password)."""
+    return {
+        "threshold": config.REFUND_THRESHOLD,
+        "ai_mode": "Claude" if config.USE_REAL_AI else "Offline rules",
+        "model": config.CLAUDE_MODEL if config.USE_REAL_AI else None,
+        "reviewers_configured": bool(auth.REVIEWERS),
+    }
+
+
+@app.get("/refunds/{run_id}/status")
+def refund_status(run_id: str):
+    """A customer checks their refund with the reference they were given."""
+    request = database.get_request(run_id)
+    if request is None:
+        raise HTTPException(status_code=404, detail="No refund with that reference.")
+    return customer_view(request)
+
+
+# ---------------------------------------------------------------------------
+# Reviewers only: data for the reviewer pages
 # ---------------------------------------------------------------------------
 @app.get("/refunds")
-def all_refunds():
+def all_refunds(reviewer: dict = Depends(signed_in_reviewer)):
     """Every refund run, newest first, with its current status."""
     return database.list_requests()
 
 
 @app.get("/refunds/{run_id}")
-def one_refund(run_id: str):
+def one_refund(run_id: str, reviewer: dict = Depends(signed_in_reviewer)):
     request = database.get_request(run_id)
     if request is None:
         raise HTTPException(status_code=404, detail=f"No refund with id {run_id}")
@@ -113,35 +207,25 @@ def one_refund(run_id: str):
 
 
 @app.get("/audit")
-def audit_log():
+def audit_log(reviewer: dict = Depends(signed_in_reviewer)):
     """The audit log, newest first: who decided what, and when."""
     return database.list_audit()
 
 
 @app.get("/orders")
-def get_orders():
-    """The mock orders table, so the page can show which order ids exist."""
+def get_orders(reviewer: dict = Depends(signed_in_reviewer)):
+    """The mock orders table (it has customer names, so reviewers only)."""
     return database.list_orders()
 
 
 @app.get("/stats")
-def get_stats():
-    """Quick numbers for the top of the page."""
+def get_stats(reviewer: dict = Depends(signed_in_reviewer)):
+    """Quick numbers for the top of the review queue."""
     return database.get_stats()
 
 
-@app.get("/config")
-def get_config():
-    """Tell the page which settings we are using (never the API key itself)."""
-    return {
-        "threshold": config.REFUND_THRESHOLD,
-        "ai_mode": "Claude" if config.USE_REAL_AI else "Offline rules",
-        "model": config.CLAUDE_MODEL if config.USE_REAL_AI else None,
-    }
-
-
 # ---------------------------------------------------------------------------
-# The React reviewer page. `npm run build` (in frontend/) creates frontend/dist,
+# The React page. `npm run build` (in frontend/) creates frontend/dist,
 # and FastAPI hands those files to the browser.
 # ---------------------------------------------------------------------------
 FRONTEND_DIST = Path(__file__).parent / "frontend" / "dist"
