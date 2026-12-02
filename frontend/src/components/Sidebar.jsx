@@ -78,7 +78,7 @@ export default function Sidebar({ page, open, onClose, collapsed, onToggleCollap
           </label>
           <dl className="side-facts">
             <div><dt>Needs review above</dt><dd>{money(threshold)}</dd></div>
-            <div><dt>Drafted by</dt><dd>{aiMode ?? "…"}</dd></div>
+            <div><dt>Decisions drafted by</dt><dd>{aiMode ?? "…"}</dd></div>
           </dl>
 
           <button className="collapse-toggle" onClick={onToggleCollapse} aria-expanded={!collapsed}

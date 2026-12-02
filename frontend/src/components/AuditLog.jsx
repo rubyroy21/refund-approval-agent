@@ -2,7 +2,7 @@
 import { money, when } from "../api.js";
 
 // Plain-language names for the actions stored in the database.
-export const ACTION_TEXT = {
+const ACTION_TEXT = {
   requested: "Requested",
   drafted: "Drafted decision",
   sent_for_review: "Sent for review",
@@ -16,7 +16,7 @@ export const ACTION_TEXT = {
   failed: "Failed",
 };
 
-export const TONE = {
+const TONE = {
   paid: "leaf", approved: "leaf", auto_approve: "leaf", auto_partial: "leaf", edited: "leaf",
   sent_for_review: "marigold", rejected: "refuse", auto_deny: "refuse", failed: "refuse",
 };
@@ -25,6 +25,7 @@ export default function AuditLog({ entries }) {
   return (
     <>
       <div className="page-head">
+        <h1>Audit log</h1>
         <p>Every step of every refund, newest first. Finance uses this to see who decided what, and when.</p>
       </div>
       <section className="panel flush">
