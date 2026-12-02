@@ -1,5 +1,5 @@
 /* styles.css - the look of the Refund Desk.
-   Minimal blue and white: white surfaces, thin grey lines, one blue for
+   Minimal blue and white with a matte black sidebar: white surfaces, thin grey lines, one blue for
    anything you can click. Soft amber = waiting, green = paid, red = rejected. */
 
 :root {
@@ -17,6 +17,10 @@
   --green-wash: #e5f4ec;
   --red: #c0352b;
   --red-wash: #fcebe9;
+  --matte: #1c1d20;        /* matte black sidebar: soft, not pure #000 */
+  --matte-raised: #2a2b30; /* hover and input fields on the sidebar */
+  --matte-line: #34363b;
+  --matte-text: #b4b7be;   /* quieter text on the sidebar */
   --radius-lg: 12px;
   --radius-sm: 8px;
   --font: "Mukta", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -34,40 +38,44 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.8em; }
 .strong { font-weight: 600; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
-/* ---------- App layout: white sidebar + content ---------- */
+/* ---------- App layout: matte black sidebar + content ---------- */
 .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
-.sidebar { background: var(--surface); color: var(--ink); position: sticky; top: 0; height: 100vh;
-           display: flex; flex-direction: column; overflow-y: auto; border-right: 1px solid var(--line); }
+.sidebar { background: var(--matte); color: #f2f3f5; position: sticky; top: 0; height: 100vh;
+           display: flex; flex-direction: column; overflow-y: auto; }
 .sidebar-top { display: flex; align-items: center; justify-content: space-between; padding: 20px 18px 16px; }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
+.brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; }
 .brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; flex: none;
               background: var(--blue); color: #fff; font-size: 19px; font-weight: 700; }
 .brand-text { display: grid; line-height: 1.15; }
 .brand-name { font-weight: 700; font-size: 18px; }
-.brand-sub { font-size: 13px; color: var(--ink-soft); }
+.brand-sub { font-size: 13px; color: var(--matte-text); }
 
 .side-nav { padding: 4px 10px; display: grid; gap: 16px; }
 .nav-group { display: grid; gap: 2px; }
-.nav-group-label { font-size: 12px; color: var(--ink-soft); padding: 0 10px 4px; }
+.nav-group-label { font-size: 12px; color: #8a8d94; padding: 0 10px 4px; }
 .nav-link { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius-sm);
-            color: var(--ink-soft); text-decoration: none; font-size: 15px; font-weight: 500; }
+            color: var(--matte-text); text-decoration: none; font-size: 15px; font-weight: 500; }
 .nav-link svg { flex: none; }
-.nav-link:hover { background: var(--page); color: var(--ink); }
-.nav-link.active { background: var(--blue-wash); color: var(--blue); font-weight: 600; }
+.nav-link:hover { background: var(--matte-raised); color: #fff; }
+.nav-link.active { background: var(--blue); color: #fff; font-weight: 600; }
 .nav-link .badge { margin-left: auto; }
+.nav-link.active .badge { background: #fff; color: var(--blue); }
 .badge { background: var(--blue); color: #fff; font-size: 12px; font-weight: 700;
          min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; display: inline-grid; place-items: center; }
 
-.sidebar-foot { margin-top: auto; padding: 16px 18px 20px; border-top: 1px solid var(--line); display: grid; gap: 14px; }
-.reviewer { font-size: 13px; }
+.sidebar-foot { margin-top: auto; padding: 16px 18px 20px; border-top: 1px solid var(--matte-line); display: grid; gap: 14px; }
+.reviewer { font-size: 13px; color: var(--matte-text); }
+.reviewer input { background: var(--matte-raised); border-color: var(--matte-line); color: #fff; }
+.reviewer input::placeholder { color: #8a8d94; }
 .side-facts { margin: 0; display: grid; gap: 6px; }
 .side-facts div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
-.side-facts dt { color: var(--ink-soft); }
-.side-facts dd { margin: 0; font-weight: 600; text-align: right; }
+.side-facts dt { color: var(--matte-text); }
+.side-facts dd { margin: 0; font-weight: 600; text-align: right; color: #fff; }
 
 .icon-button { display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--radius-sm);
                background: transparent; border: 1px solid transparent; color: inherit; cursor: pointer; }
 .icon-button:hover { background: var(--page); }
+.sidebar .icon-button:hover { background: var(--matte-raised); }
 .close-drawer { display: none; }
 .backdrop { display: none; }
 .mobile-bar { display: none; }
