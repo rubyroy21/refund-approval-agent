@@ -23,10 +23,18 @@ function loadReviewer() {
 function saveReviewer(name) {
   try { localStorage.setItem("reviewer", name); } catch { /* ignore */ }
 }
+// Same idea for "is the sidebar collapsed?" ("1" = yes).
+function loadCollapsed() {
+  try { return localStorage.getItem("sidebarCollapsed") === "1"; } catch { return false; }
+}
+function saveCollapsed(value) {
+  try { localStorage.setItem("sidebarCollapsed", value ? "1" : "0"); } catch { /* ignore */ }
+}
 
 export default function App() {
   const [page, setPage] = useState(pageFromAddress);
   const [menuOpen, setMenuOpen] = useState(false);   // the phone drawer
+  const [collapsed, setCollapsed] = useState(loadCollapsed);   // icon-only sidebar (laptop screens)
   const [config, setConfig] = useState(null);
   const [stats, setStats] = useState(null);
   const [orders, setOrders] = useState([]);
@@ -65,6 +73,10 @@ export default function App() {
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
+  function toggleCollapsed() {
+    setCollapsed((was) => { saveCollapsed(!was); return !was; });
+  }
+
   function changeReviewer(name) {
     setReviewer(name);
     saveReviewer(name);
@@ -73,8 +85,9 @@ export default function App() {
   const threshold = config?.threshold ?? 100;
 
   return (
-    <div className="app">
+    <div className={"app" + (collapsed ? " sidebar-collapsed" : "")}>
       <Sidebar page={page} open={menuOpen} onClose={closeMenu} pendingCount={pending.length}
+               collapsed={collapsed} onToggleCollapse={toggleCollapsed}
                reviewer={reviewer} onReviewerChange={changeReviewer}
                aiMode={config?.ai_mode} threshold={threshold} />
 

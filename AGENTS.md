@@ -73,7 +73,8 @@ START → intake → assess → gate ─(final amount > 0)→ execute → notify
   cards, tables and the mobile top bar are frosted glass (`--glass` + `backdrop-filter`) over soft blue glows on the
   page background; an `@supports` fallback makes them solid white. Tokens in `:root` of styles.css; one blue (`--blue`) for links, buttons and the active page; amber = waiting, green = paid, red = rejected (CSS class names
   `marigold` / `leaf` / `refuse` are kept for these). Content sits next to the sidebar (no narrow centred column).
-  Under 900px the sidebar becomes a slide-in drawer opened from a slim top bar. Font Mukta. Sentence-case labels,
+  On laptops the sidebar can collapse to a 72px icon strip ("Collapse sidebar" button; icons keep tooltips and
+  aria labels; saved in localStorage `sidebarCollapsed`). Under 900px it is always a full slide-in drawer opened from a slim top bar. Font Mukta. Sentence-case labels,
   no all-caps, no "→" in buttons; buttons say exactly what happens ("Approve ₹54,990", "Reject refund").
 - A new API path must also be added to the dev proxy list in `frontend/vite.config.js`.
 - A decision always needs a reviewer name (the UI blocks the buttons without one; the API requires it).

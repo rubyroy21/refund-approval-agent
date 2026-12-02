@@ -53,7 +53,8 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.8em; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 /* ---------- App layout: matte black sidebar + content ---------- */
-.app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh;
+       transition: grid-template-columns .2s ease; }   /* smooth collapse / expand */
 .sidebar { background: rgba(28, 29, 32, 0.88); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
            color: #f2f3f5; position: sticky; top: 0; height: 100vh;
            display: flex; flex-direction: column; overflow-y: auto; }
@@ -91,6 +92,35 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.8em; }
                background: transparent; border: 1px solid transparent; color: inherit; cursor: pointer; }
 .icon-button:hover { background: var(--page); }
 .sidebar .icon-button:hover { background: var(--matte-raised); }
+/* Collapse / expand button at the very bottom of the sidebar */
+.collapse-toggle { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 0 -10px;
+                   width: calc(100% + 20px); border: 0; border-radius: var(--radius-sm); background: transparent;
+                   font: inherit; font-size: 14px; font-weight: 500; color: var(--matte-text); cursor: pointer; }
+.collapse-toggle:hover { background: var(--matte-raised); color: #fff; }
+.reviewer-avatar { width: 36px; height: 36px; border-radius: 50%; margin: 0 auto; display: grid; place-items: center;
+                   border: 1px solid var(--matte-line); background: var(--matte-raised); color: #fff;
+                   font: inherit; font-weight: 700; cursor: pointer; }
+.reviewer-avatar:hover { border-color: var(--blue); }
+.reviewer-avatar { display: none; }   /* only shown when collapsed, below */
+
+/* Collapsed sidebar (laptop screens only): a 72px strip of icons. The words are
+   hidden, but each icon still has a tooltip (title) and a screen-reader name. */
+@media (min-width: 901px) {
+  .app.sidebar-collapsed { grid-template-columns: 72px minmax(0, 1fr); }
+  .sidebar.collapsed .brand-text,
+  .sidebar.collapsed .nav-label { display: none; }
+  .sidebar.collapsed .sidebar-top { justify-content: center; padding: 20px 0 16px; }
+  .sidebar.collapsed .nav-group-label { font-size: 0; height: 1px; margin: 0 14px 6px; padding: 0;
+                                        background: var(--matte-line); }   /* label becomes a thin divider */
+  .sidebar.collapsed .nav-link { justify-content: center; padding: 10px 0; position: relative; }
+  .sidebar.collapsed .nav-link .badge { position: absolute; top: 2px; right: 6px; min-width: 18px; height: 18px;
+                                        font-size: 11px; padding: 0 5px; }
+  .sidebar.collapsed .sidebar-foot { padding: 14px 10px 18px; justify-items: center; }
+  .sidebar.collapsed .reviewer, .sidebar.collapsed .side-facts { display: none; }
+  .sidebar.collapsed .reviewer-avatar { display: grid; }
+  .sidebar.collapsed .collapse-toggle { justify-content: center; margin: 0; width: 100%; padding: 10px 0; }
+}
+
 .close-drawer { display: none; }
 .backdrop { display: none; }
 .mobile-bar { display: none; }
@@ -246,6 +276,7 @@ pre.message { white-space: pre-wrap; font-family: var(--font); font-size: 15px; 
              transform: translateX(-105%); transition: transform .2s ease; }
   .sidebar.open { transform: none; box-shadow: 0 0 40px rgba(22,32,46,.18); }
   .close-drawer { display: grid; }
+  .collapse-toggle { display: none; }   /* phones always use the full drawer */
   .backdrop { display: block; position: fixed; inset: 0; z-index: 20; background: rgba(22,32,46,0.35);
               opacity: 0; pointer-events: none; transition: opacity .2s; }
   .backdrop.show { opacity: 1; pointer-events: auto; }
