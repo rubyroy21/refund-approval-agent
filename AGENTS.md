@@ -111,7 +111,7 @@ docker compose down                                                   # stop (da
 - [x] 7. Tests (pytest, 51): nodes, graph pause/resume/restart, API endpoints and error codes
 - [x] 8. `Dockerfile` + `docker-compose.yml` with a persistent volume for both SQLite files
        (verified: pending refund survives `restart` and `down`/`up`)
-- [ ] 9. README: architecture diagram, run, deploy, tests, threshold setting, audit log sample; push to GitHub
+- [x] 9. README: architecture diagram, run, deploy, tests, threshold setting, audit log sample; push to GitHub
 - [ ] 10. Deploy to a public URL; `/health` live
 - [ ] 11. Demo script for a 5–8 minute recording (on the public URL, no API keys on screen)
 
