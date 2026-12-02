@@ -1,0 +1,27 @@
+# docker-compose.yml - start everything with ONE command:
+#
+#     docker compose up --build
+#
+# Then open http://localhost:8000
+
+services:
+  app:
+    build: .
+    image: refund-approval-agent
+    ports:
+      - "${APP_PORT:-8000}:8000"      # computer port : container port
+    env_file:
+      - path: .env                    # your settings and API key (never committed)
+        required: false               # works without it too (offline rules mode)
+    environment:
+      DATABASE_PATH: /data/refunds.db
+      CHECKPOINT_PATH: /data/checkpoints.db
+    volumes:
+      - refund-data:/data             # databases are saved OUTSIDE the container
+    restart: unless-stopped           # come back up after a crash or reboot
+
+# A named volume keeps its files when the container is stopped, rebuilt or removed.
+# That is why a refund waiting for review survives a restart.
+# (Only "docker compose down -v" deletes it.)
+volumes:
+  refund-data:

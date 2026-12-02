@@ -1,0 +1,38 @@
+"""
+config.py - all the settings for the app live in ONE place.
+
+Values are read from the .env file (or environment variables).
+If a value is missing, we use a sensible default.
+"""
+import os
+
+from dotenv import load_dotenv
+
+# Read the .env file (if there is one) into environment variables.
+load_dotenv()
+
+# Refunds ABOVE this amount must be approved by a human.
+# Refunds at or below it go out automatically.
+REFUND_THRESHOLD = float(os.getenv("REFUND_THRESHOLD", "100"))
+
+# Your Anthropic API key. If it is empty, the app uses a simple
+# rule-based "fake AI" instead, so the demo still works offline.
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+
+# Which Claude model drafts the refund decision.
+CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-opus-5-5")
+
+# The SQLite database file that holds our mock tables.
+DATABASE_PATH = os.getenv("DATABASE_PATH", "refunds.db")
+
+# AI_MODE can be:
+#   "auto"   - use Claude if an API key is set, otherwise the rules (default)
+#   "claude" - always use Claude
+#   "rules"  - always use the offline rules (handy for a demo with no internet)
+AI_MODE = os.getenv("AI_MODE", "auto").lower()
+
+# True when we should use the real AI model.
+USE_REAL_AI = AI_MODE == "claude" or (AI_MODE == "auto" and bool(ANTHROPIC_API_KEY))
+
+# Where LangGraph saves paused runs, so they survive a server restart.
+CHECKPOINT_PATH = os.getenv("CHECKPOINT_PATH", "checkpoints.db")
