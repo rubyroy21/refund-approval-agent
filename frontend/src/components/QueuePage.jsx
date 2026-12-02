@@ -14,12 +14,25 @@ export default function QueuePage({ pending, stats, threshold, reviewer, onDone 
         <a className="btn primary" href="#/new"><Icon name="plus" size={18} /> New request</a>
       </div>
 
-      <dl className="ledger-strip">
-        <div><dt>Waiting for a decision</dt><dd className="figure marigold">{stats?.pending ?? "–"}</dd></div>
-        <div><dt>Refunds paid</dt><dd className="figure">{stats?.paid_count ?? "–"}</dd></div>
-        <div><dt>Total refunded</dt><dd className="figure leaf">{stats ? money(stats.paid_total) : "–"}</dd></div>
+      {/* Three total cards, each with a coloured icon */}
+      <dl className="kpis">
+        <div className="kpi">
+          <span className="kpi-icon amber"><Icon name="inbox" size={22} /></span>
+          <div><dt>Waiting for a decision</dt><dd>{stats?.pending ?? "–"}</dd></div>
+        </div>
+        <div className="kpi">
+          <span className="kpi-icon blue"><Icon name="list" size={22} /></span>
+          <div><dt>Refunds paid</dt><dd>{stats?.paid_count ?? "–"}</dd></div>
+        </div>
+        <div className="kpi">
+          <span className="kpi-icon green"><Icon name="rupee" size={22} /></span>
+          <div><dt>Total refunded</dt><dd>{stats ? money(stats.paid_total) : "–"}</dd></div>
+        </div>
       </dl>
 
+      {pending.length > 0 && (
+        <h2 className="section-title">Waiting for your decision <span className="badge">{pending.length}</span></h2>
+      )}
       <PendingRefunds pending={pending} reviewer={reviewer} onDone={onDone} />
     </>
   );

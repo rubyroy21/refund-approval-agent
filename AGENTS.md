@@ -69,13 +69,14 @@ START → intake → assess → gate ─(final amount > 0)→ execute → notify
   never write `$`. Sample order prices are realistic INR; with the default ₹100 threshold, orders 1001/1003/1005
   go out automatically and the others need review.
 - Frontend: plain JavaScript (no TypeScript), plain CSS in `src/styles.css`, no UI libraries; keep it beginner-readable.
-- Design: minimal blue and white with a matte black sidebar (`--matte` #1c1d20, not pure black) and glassmorphism:
-  cards, tables and the mobile top bar are frosted glass (`--glass` + `backdrop-filter`) over soft blue glows on the
-  page background; an `@supports` fallback makes them solid white. Tokens in `:root` of styles.css; one blue (`--blue`) for links, buttons and the active page; amber = waiting, green = paid, red = rejected (CSS class names
-  `marigold` / `leaf` / `refuse` are kept for these). Content sits next to the sidebar (no narrow centred column).
-  On laptops the sidebar can collapse to a 72px icon strip ("Collapse sidebar" button; icons keep tooltips and
-  aria labels; saved in localStorage `sidebarCollapsed`). Under 900px it is always a full slide-in drawer opened from a slim top bar. Font Mukta. Sentence-case labels,
-  no all-caps, no "→" in buttons; buttons say exactly what happens ("Approve ₹54,990", "Reject refund").
+- Design: clean and professional (Inter font). Solid white cards with a 1px border and a faint shadow on a calm grey
+  page (no glass, no gradients); matte black sidebar (`--matte`); one blue (`--blue`) for links, buttons and the active
+  page. Queue page: three total cards with coloured icons, then review cards in sections (header with "Needs review" +
+  order pills, "Customer's reason" box, two equal amount boxes with the agent's box edged in its decision colour,
+  actions in a grey footer). Status pills have a coloured dot: amber = waiting, green = paid, red = rejected (class names
+  `marigold` / `leaf` / `refuse`). On laptops the sidebar can collapse to a 72px icon strip (saved in localStorage
+  `sidebarCollapsed`); under 900px it is a slide-in drawer from a slim top bar.
+  Sentence-case labels, no all-caps, no "→" in buttons; buttons say exactly what happens ("Approve ₹54,990", "Reject refund").
 - A new API path must also be added to the dev proxy list in `frontend/vite.config.js`.
 - A decision always needs a reviewer name (the UI blocks the buttons without one; the API requires it).
 - Keep the offline rules mode working: the demo must run with no API key.
