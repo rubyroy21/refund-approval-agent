@@ -8,6 +8,7 @@ const PATHS = {
   flow: "M5 4h5v5H5zM14 15h5v5h-5zM7.5 9v4a2 2 0 0 0 2 2h4.5",
   menu: "M4 7h16M4 12h16M4 17h16",
   close: "M6 6l12 12M18 6L6 18",
+  check: "M5 12.5l4.5 4.5L19 7.5",
   collapse: "M11 17l-5-5 5-5M18 17l-5-5 5-5",   // two arrows pointing left
   expand: "M13 17l5-5-5-5M6 17l5-5-5-5",        // two arrows pointing right
 };

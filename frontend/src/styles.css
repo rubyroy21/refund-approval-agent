@@ -211,9 +211,14 @@ label { display: grid; gap: 4px; font-size: 14px; font-weight: 500; color: var(-
 .banner.warn { background: var(--amber-wash); color: var(--amber-ink); }
 .banner.error { background: var(--red-wash); color: #7d1f19; }
 
-.empty { background: var(--surface); border: 1px dashed #cdd5e0; border-radius: var(--radius-lg);
-         padding: 36px 20px; text-align: center; color: var(--ink-soft); }
-.empty-title { font-size: 19px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+/* Empty state: shown when there is nothing to list (e.g. the review queue is clear) */
+.empty { border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 44px 24px;
+         display: grid; justify-items: center; gap: 6px; text-align: center; color: var(--ink-soft); }
+.empty-icon { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 6px;
+              background: var(--blue-wash); color: var(--blue); }
+.empty-title { font-size: 19px; font-weight: 600; color: var(--ink); }
+.empty-text { max-width: 44ch; }
+.empty .btn { margin-top: 12px; }
 
 /* ---------- Tables ---------- */
 .table-wrap { overflow-x: auto; }

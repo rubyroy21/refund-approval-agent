@@ -2,6 +2,7 @@
 // Each button calls POST /refunds/{id}/decision, which resumes the paused graph.
 import { useEffect, useState } from "react";
 import { api, money, when } from "../api.js";
+import Icon from "./Icon.jsx";
 
 const SUGGESTION = { approve: "full refund", partial: "partial refund", deny: "no refund" };
 
@@ -9,8 +10,10 @@ export default function PendingRefunds({ pending, reviewer, onDone }) {
   if (pending.length === 0) {
     return (
       <div className="empty">
-        <p className="empty-title">The queue is clear.</p>
-        <p>New requests above the threshold will appear here. <a href="#/new">Send a test request</a></p>
+        <span className="empty-icon"><Icon name="check" size={26} /></span>
+        <p className="empty-title">The queue is clear</p>
+        <p className="empty-text">Nothing is waiting for a decision. Refunds above the threshold will show up here.</p>
+        <a className="btn" href="#/new"><Icon name="plus" size={18} /> Send a test request</a>
       </div>
     );
   }
