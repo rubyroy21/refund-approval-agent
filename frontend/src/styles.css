@@ -126,7 +126,8 @@ main > * { min-width: 0; }
 .page-head h1 { font-size: 26px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; }
 .page-head p { color: var(--ink-soft); margin-top: 4px; max-width: 70ch; }
 .page-head.with-action { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-a.btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+a.btn { text-decoration: none; }
+.head-actions, .refresh { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 24px;
          box-shadow: var(--shadow); }
 .panel.flush { padding: 0; overflow: hidden; }
@@ -181,7 +182,8 @@ a.btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: no
 
 /* ---------- Buttons and forms ---------- */
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.btn { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: var(--radius-sm);
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+       font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: var(--radius-sm);
        border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer;
        box-shadow: var(--shadow); transition: background-color .12s, border-color .12s; }
 .btn:hover:not(:disabled) { background: var(--soft); }

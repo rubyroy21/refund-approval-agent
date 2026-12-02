@@ -1,5 +1,6 @@
 // AuditLog.jsx - who decided what, and when (for Finance).
 import { money, when } from "../api.js";
+import RefreshButton from "./RefreshButton.jsx";
 
 // Plain-language names for the actions stored in the database.
 const ACTION_TEXT = {
@@ -21,12 +22,15 @@ const TONE = {
   sent_for_review: "marigold", rejected: "refuse", auto_deny: "refuse", failed: "refuse",
 };
 
-export default function AuditLog({ entries }) {
+export default function AuditLog({ entries, onRefresh, updatedAt }) {
   return (
     <>
-      <div className="page-head">
-        <h1>Audit log</h1>
-        <p>Every step of every refund, newest first. Finance uses this to see who decided what, and when.</p>
+      <div className="page-head with-action">
+        <div>
+          <h1>Audit log</h1>
+          <p>Every step of every refund, newest first. Finance uses this to see who decided what, and when.</p>
+        </div>
+        <RefreshButton onRefresh={onRefresh} updatedAt={updatedAt} />
       </div>
       <section className="panel flush">
         <div className="table-wrap">

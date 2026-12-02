@@ -1,6 +1,7 @@
 // RunsTable.jsx - every refund the agent has handled, with the customer message.
 import { useState } from "react";
 import { money, when } from "../api.js";
+import RefreshButton from "./RefreshButton.jsx";
 
 export const STATUS_TEXT = {
   pending_review: "Waiting for review",
@@ -10,14 +11,17 @@ export const STATUS_TEXT = {
   running: "Running",
 };
 
-export default function RunsTable({ runs }) {
+export default function RunsTable({ runs, onRefresh, updatedAt }) {
   const [openId, setOpenId] = useState(null); // which row shows its customer message
 
   return (
     <>
-      <div className="page-head">
-        <h1>All refunds</h1>
-        <p>Every request the agent has handled, newest first. Select a row to read the message drafted for the customer.</p>
+      <div className="page-head with-action">
+        <div>
+          <h1>All refunds</h1>
+          <p>Every request the agent has handled, newest first. Select a row to read the message drafted for the customer.</p>
+        </div>
+        <RefreshButton onRefresh={onRefresh} updatedAt={updatedAt} />
       </div>
       <section className="panel flush">
         <div className="table-wrap">

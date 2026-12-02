@@ -43,6 +43,7 @@ export default function App() {
   const [audit, setAudit] = useState([]);
   const [reviewer, setReviewer] = useState(loadReviewer);
   const [error, setError] = useState("");
+  const [updatedAt, setUpdatedAt] = useState(null);   // when the data was last loaded
 
   // Follow the browser's back/forward buttons and sidebar links.
   useEffect(() => {
@@ -59,16 +60,17 @@ export default function App() {
       ]);
       setConfig(c); setStats(s); setOrders(o); setPending(p); setRuns(r); setAudit(a);
       setError("");
+      setUpdatedAt(new Date());
     } catch (err) {
-      setError("Can't reach the server. Check that it is running; this page will update by itself.");
+      setError("Can't reach the server. Check that it is running, then press Refresh.");
     }
   }, []);
 
-  // Load once when the page opens, then every 5 seconds so new requests appear.
+  // Load once when the page opens. After that the data is reloaded only when it
+  // can have changed: after a decision, after a new request, or when you press Refresh.
+  // (No timer, so the server is not asked again and again in the background.)
   useEffect(() => {
     refresh();
-    const timer = setInterval(refresh, 5000);
-    return () => clearInterval(timer);
   }, [refresh]);
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -109,11 +111,11 @@ export default function App() {
 
           {page === "queue" && (
             <QueuePage pending={pending} stats={stats} threshold={threshold}
-                       reviewer={reviewer} onDone={refresh} />
+                       reviewer={reviewer} onDone={refresh} updatedAt={updatedAt} />
           )}
           {page === "new" && <NewRefundForm orders={orders} threshold={threshold} onDone={refresh} />}
-          {page === "refunds" && <RunsTable runs={runs} />}
-          {page === "audit" && <AuditLog entries={audit} />}
+          {page === "refunds" && <RunsTable runs={runs} onRefresh={refresh} updatedAt={updatedAt} />}
+          {page === "audit" && <AuditLog entries={audit} onRefresh={refresh} updatedAt={updatedAt} />}
           {page === "orders" && <OrdersTable orders={orders} threshold={threshold} />}
           {page === "how" && <AgentFlow threshold={threshold} />}
         </main>

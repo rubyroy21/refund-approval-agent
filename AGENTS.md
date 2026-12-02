@@ -108,7 +108,7 @@ docker compose down                                                   # stop (da
 - [x] 5. API: `POST /refunds`, `GET /refunds/pending`, `POST /refunds/{id}/decision`, `GET /health`
        (errors: 404 unknown id, 409 already decided, 422 bad input)
 - [x] 6. React frontend: stats, flow diagram, orders, new-request form, pending list with
-       Approve / Edit / Reject, all runs, audit log (refreshes every 5 s)
+       Approve / Edit / Reject, all runs, audit log (no polling: loads once, reloads after each action, plus a Refresh button)
 - [x] 7. Tests (pytest, 51): nodes, graph pause/resume/restart, API endpoints and error codes
 - [x] 8. `Dockerfile` + `docker-compose.yml` with a persistent volume for both SQLite files
        (verified: pending refund survives `restart` and `down`/`up`)

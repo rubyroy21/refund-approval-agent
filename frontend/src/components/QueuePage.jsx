@@ -2,8 +2,9 @@
 import { money } from "../api.js";
 import Icon from "./Icon.jsx";
 import PendingRefunds from "./PendingRefunds.jsx";
+import RefreshButton from "./RefreshButton.jsx";
 
-export default function QueuePage({ pending, stats, threshold, reviewer, onDone }) {
+export default function QueuePage({ pending, stats, threshold, reviewer, onDone, updatedAt }) {
   return (
     <>
       <div className="page-head with-action">
@@ -11,7 +12,10 @@ export default function QueuePage({ pending, stats, threshold, reviewer, onDone 
           <h1>Review queue</h1>
           <p>Refunds above {money(threshold)} wait here until someone approves, edits or rejects them.</p>
         </div>
-        <a className="btn primary" href="#/new"><Icon name="plus" size={18} /> New request</a>
+        <div className="head-actions">
+          <RefreshButton onRefresh={onDone} updatedAt={updatedAt} />
+          <a className="btn primary" href="#/new"><Icon name="plus" size={18} /> New request</a>
+        </div>
       </div>
 
       {/* Three total cards, each with a coloured icon */}
