@@ -69,10 +69,11 @@ START → intake → assess → gate ─(final amount > 0)→ execute → notify
   never write `$`. Sample order prices are realistic INR; with the default ₹100 threshold, orders 1001/1003/1005
   go out automatically and the others need review.
 - Frontend: plain JavaScript (no TypeScript), plain CSS in `src/styles.css`, no UI libraries; keep it beginner-readable.
-- Design: "bahi-khata ledger" look. Tokens in `:root` of styles.css (ledger-red sidebar = the book's spine, with a marigold rule;
-  on screens under 900px it becomes a slide-in drawer opened from a slim top bar;
-  marigold = waiting, leaf green = paid, refuse red = rejected), font Mukta. Sentence-case labels, no all-caps,
-  no "→" in buttons; buttons say exactly what happens ("Approve ₹54,990", "Reject refund").
+- Design: minimal blue and white. Tokens in `:root` of styles.css: white sidebar with a thin border, one blue
+  (`--blue`) for links, buttons and the active page; amber = waiting, green = paid, red = rejected (CSS class names
+  `marigold` / `leaf` / `refuse` are kept for these). Content sits next to the sidebar (no narrow centred column).
+  Under 900px the sidebar becomes a slide-in drawer opened from a slim top bar. Font Mukta. Sentence-case labels,
+  no all-caps, no "→" in buttons; buttons say exactly what happens ("Approve ₹54,990", "Reject refund").
 - A new API path must also be added to the dev proxy list in `frontend/vite.config.js`.
 - A decision always needs a reviewer name (the UI blocks the buttons without one; the API requires it).
 - Keep the offline rules mode working: the demo must run with no API key.
