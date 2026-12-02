@@ -121,7 +121,9 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.85em; }
 .content { min-width: 0; }
 
 /* ---------- Page layout ---------- */
-main { max-width: 1320px; padding: 32px 36px 56px; display: grid; gap: 24px; }
+/* The page body: centred in the space next to the sidebar, with the SAME padding
+   on the left and right, so the gaps on both sides are always equal. */
+main { width: 100%; max-width: 1320px; margin: 0 auto; padding: 32px 32px 56px; display: grid; gap: 24px; }
 main > * { min-width: 0; }
 .page-head h1 { font-size: 26px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; }
 .page-head p { color: var(--ink-soft); margin-top: 4px; max-width: 70ch; }
@@ -286,11 +288,11 @@ pre.message { white-space: pre-wrap; font-family: var(--font); font-size: 14px; 
   .mobile-title { font-weight: 600; font-size: 16px; }
   .badge-link { margin-left: auto; background: var(--amber-wash); color: var(--amber-ink); font-weight: 600;
                 font-size: 12px; padding: 3px 10px; border-radius: 12px; text-decoration: none; }
-  main { padding: 24px 20px 48px; }
+  main { padding: 24px 24px 48px; }
   .kpis { grid-template-columns: 1fr; }
 }
 @media (max-width: 700px) {
-  main { padding: 16px 12px 40px; gap: 16px; }
+  main { padding: 16px 16px 40px; gap: 16px; }
   .page-head h1 { font-size: 22px; }
   .review-body { padding: 16px; }
   .review-foot { padding: 12px 16px; }
