@@ -163,6 +163,8 @@ All settings come from environment variables (or `.env`). See [`.env.example`](.
 | `TOKEN_HOURS` | `8` | How long a sign-in lasts. |
 | `PORT` | `8000` | Port inside the container (hosting services often set this). |
 | `APP_PORT` | `8000` | Port on your computer for `docker compose`. |
+| `COMPOSE_PROFILES` | *(empty)* | Set to `https` on a public server to start Caddy (HTTPS). |
+| `SITE_DOMAIN` | `localhost` | The public domain name Caddy gets a certificate for. |
 
 ---
 
@@ -222,18 +224,27 @@ python3 -m venv .venv
 
 The app is one Docker image. Any host that can run `docker compose up` with a persistent disk works.
 
-**On a Linux server (VM):**
+**On a Linux server (Ubuntu, with ports 80 and 443 open):**
 
 ```bash
-# on the server, with Docker installed
+# on the server
+curl -fsSL https://get.docker.com | sh      # install Docker
 git clone https://github.com/rubyroy21/refund-approval-agent.git
 cd refund-approval-agent
-cp .env.example .env && nano .env      # set ANTHROPIC_API_KEY and REFUND_THRESHOLD
+cp .env.example .env && nano .env           # settings below
 docker compose up -d --build
-curl localhost:8000/health
 ```
 
-The named volume `refund-data` keeps both databases across restarts, rebuilds and redeploys (`restart: unless-stopped` brings the app back after a reboot). Put the app behind HTTPS (for example with Caddy or the host's load balancer).
+In `.env`, set `ANTHROPIC_API_KEY`, `REVIEWERS` (your own passwords), `SECRET_KEY`, and these two for HTTPS:
+
+```bash
+COMPOSE_PROFILES=https
+SITE_DOMAIN=203-0-113-5.sslip.io     # your domain, or your server's IP address with dashes + .sslip.io
+```
+
+Then open `https://<SITE_DOMAIN>/health`. [Caddy](https://caddyserver.com) gets and renews the certificate by itself (see [`Caddyfile`](Caddyfile)). [sslip.io](https://sslip.io) is a free service that turns an IP address into a domain name.
+
+The named volume `refund-data` keeps both databases across restarts, rebuilds and redeploys (`restart: unless-stopped` brings the app back after a reboot). To see a pending refund survive a restart: `docker compose restart app`.
 
 **Requirements for any host:** run the `Dockerfile`, mount a persistent disk at **`/data`**, set secrets as environment variables (never in the image), and point the health check at **`/health`**. The app listens on `$PORT`.
 
@@ -290,7 +301,8 @@ reset_demo.py        empties demo data; --samples adds example refunds
 frontend/            React (Vite) UI: public customer page + sign-in; reviewer sidebar, queue, refunds, audit log
 tests/               pytest suite
 Dockerfile           Node stage builds the UI, Python stage runs the app (non-root)
-docker-compose.yml   one service + the refund-data volume at /data
+docker-compose.yml   the app + the refund-data volume at /data; optional Caddy for HTTPS
+Caddyfile            HTTPS settings for a public server
 AGENTS.md            guidance for AI coding agents working on this repo
 ```
 

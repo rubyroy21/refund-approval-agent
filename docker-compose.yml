@@ -9,7 +9,9 @@ services:
     build: .
     image: refund-approval-agent
     ports:
-      - "${APP_PORT:-8000}:8000"      # computer port : container port
+      # computer port : container port. 127.0.0.1 = only this computer can open it
+      # directly, so on a public server visitors must come through Caddy (HTTPS).
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
     env_file:
       - path: .env                    # your settings and API key (never committed)
         required: false               # works without it too (offline rules mode)
@@ -20,8 +22,26 @@ services:
       - refund-data:/data             # databases are saved OUTSIDE the container
     restart: unless-stopped           # come back up after a crash or reboot
 
+  # Adds HTTPS on a public server. It only starts when .env has COMPOSE_PROFILES=https,
+  # so on your own computer "docker compose up" runs just the app.
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    ports:
+      - "80:80"                       # needed to get the certificate; redirects to HTTPS
+      - "443:443"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data              # keeps the certificate between restarts
+    depends_on:
+      - app
+    restart: unless-stopped
+
 # A named volume keeps its files when the container is stopped, rebuilt or removed.
 # That is why a refund waiting for review survives a restart.
 # (Only "docker compose down -v" deletes it.)
 volumes:
   refund-data:
+  caddy-data:

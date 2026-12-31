@@ -1,0 +1,6 @@
+# Caddyfile - settings for Caddy, the small web server that adds HTTPS.
+# It gets a free certificate for SITE_DOMAIN (set in .env) and renews it by itself,
+# then passes every request on to our app.
+{$SITE_DOMAIN} {
+	reverse_proxy app:8000
+}
