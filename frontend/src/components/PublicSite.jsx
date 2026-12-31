@@ -1,12 +1,15 @@
 // PublicSite.jsx - what people see when they are NOT signed in.
-// Two pages:  #/request  a customer asks for a refund (or checks one)
-//             #/login    a reviewer signs in
+// Three pages:  #/login    a reviewer signs in (the first page)
+//               #/signup   a new reviewer creates an account
+//               #/request  a customer asks for a refund (or checks one)
 import CustomerPage from "./CustomerPage.jsx";
 import SignInPage from "./SignInPage.jsx";
+import SignUpPage from "./SignUpPage.jsx";
 
 export default function PublicSite({ page, config, onSignedIn }) {
-  // The sign-in page fills the whole screen (it has its own logo), so no top bar there.
-  if (page === "login") return <SignInPage config={config} onSignedIn={onSignedIn} />;
+  // These two fill the whole screen (they have their own logo), so no top bar there.
+  if (page === "signup" && config?.signup_enabled) return <SignUpPage config={config} onSignedIn={onSignedIn} />;
+  if (page !== "request") return <SignInPage config={config} onSignedIn={onSignedIn} />;
 
   return (
     <div className="public">

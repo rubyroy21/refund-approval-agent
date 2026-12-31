@@ -6,6 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 import auth
+import config
+import database
 from main import app
 
 
@@ -217,3 +219,66 @@ def test_a_badly_written_reviewers_setting_fails_without_showing_the_password():
     with pytest.raises(ValueError) as error:
         auth.load_reviewers("ana-without-a-name:secret-1")
     assert "secret-1" not in str(error.value)
+
+
+# ---------------------------------------------------------------------------
+# Creating an account
+# ---------------------------------------------------------------------------
+NEW = {"name": "Asha Manager", "username": "Asha", "password": "a-good-password"}
+
+
+def test_signup_then_login_and_decide(client):
+    created = client.post("/signup", json=NEW)
+    assert created.status_code == 201
+    assert created.json()["username"] == "asha" and "password" not in created.text
+
+    login = client.post("/login", json={"username": "asha", "password": NEW["password"]})
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['token']}"}
+    run_id = start(client).json()["run_id"]
+    assert decide(client, run_id, headers, action="approve").status_code == 200
+    approved = [a for a in client.get("/audit", headers=headers).json() if a["action"] == "approved"]
+    assert approved[0]["actor"] == "Asha Manager"
+
+
+def test_signup_keeps_only_a_password_hash(client):
+    client.post("/signup", json=NEW)
+    row = database.get_reviewer("asha")
+    assert NEW["password"].encode() not in row["password_hash"] + row["salt"]
+
+
+@pytest.mark.parametrize("change", [
+    {"username": "PRIYA"},                 # an account from the REVIEWERS setting
+    {"name": "priya  (finance)"},          # would look like Priya in the audit log
+])
+def test_signup_cannot_copy_an_existing_reviewer(client, change):
+    assert client.post("/signup", json={**NEW, **change}).status_code == 409
+
+
+@pytest.mark.parametrize("change", [{"username": "ASHA", "name": "Other"}, {"username": "other", "name": "asha manager"}])
+def test_signup_twice_returns_409_and_keeps_the_first_password(client, change):
+    client.post("/signup", json=NEW)
+    assert client.post("/signup", json={**NEW, **change, "password": "another-password"}).status_code == 409
+    assert auth.check_login("asha", NEW["password"])
+
+
+@pytest.mark.parametrize("change", [
+    {"password": "short"}, {"username": "a b"}, {"username": ""}, {"name": " "},
+    {"name": "System"}, {"name": "Agent (claude)"},
+])
+def test_bad_signups_are_rejected(client, change):
+    assert client.post("/signup", json={**NEW, **change}).status_code == 422
+
+
+def test_signup_can_be_turned_off(client, monkeypatch):
+    monkeypatch.setattr(config, "ALLOW_SIGNUP", False)
+    assert client.post("/signup", json=NEW).status_code == 403
+    assert client.get("/config").json()["signup_enabled"] is False
+
+
+def test_resetting_the_demo_keeps_accounts(client):
+    client.post("/signup", json=NEW)
+    run_id = start(client).json()["run_id"]
+    database.clear_all_data(keep_accounts=True)
+    assert database.get_request(run_id) is None
+    assert auth.check_login("asha", NEW["password"])

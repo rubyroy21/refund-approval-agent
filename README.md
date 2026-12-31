@@ -110,7 +110,10 @@ The app has two sides:
 - **Customers** (no sign-in): ask for a refund and check it later with the reference they are given. They see only the result, never the agent's notes.
 - **Reviewers** (sign-in required): the review queue, all refunds, the audit log and the orders.
 
-Reviewer accounts are set by whoever runs the server, in `.env` (never in the repo):
+New reviewers click **Create an account** on the sign-in page. Set `ALLOW_SIGNUP=false` to turn that off.
+Sign-up is open so this demo is easy to try; a real store should turn it off, because any reviewer can approve refunds.
+
+Whoever runs the server can also set accounts in `.env` (never in the repo):
 
 ```bash
 # .env   username:password:Display name, separated by commas
@@ -118,7 +121,7 @@ REVIEWERS=priya:a-long-random-password:Priya (Finance),sam:another-long-password
 SECRET_KEY=paste-the-output-of: python3 -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-- Passwords are stored in memory only as salted PBKDF2 hashes; sign-in returns a signed token that expires after `TOKEN_HOURS`.
+- Passwords are kept only as salted PBKDF2 hashes (accounts created on the page are saved in `refunds.db`); sign-in returns a signed token that expires after `TOKEN_HOURS`.
 - The audit log records the **signed-in reviewer's name**, so nobody can decide under someone else's name.
 - **Four-eyes rule:** a reviewer who enters a refund for a customer cannot decide that refund; another reviewer must.
 
@@ -159,6 +162,7 @@ All settings come from environment variables (or `.env`). See [`.env.example`](.
 | `DATABASE_PATH` | `refunds.db` (`/data/refunds.db` in Docker) | Orders, payments, requests and audit log. |
 | `CHECKPOINT_PATH` | `checkpoints.db` (`/data/checkpoints.db` in Docker) | LangGraph checkpoints (paused runs). |
 | `REVIEWERS` | *(empty)* | Reviewer accounts: `username:password:Display name`, comma-separated. Never commit it. |
+| `ALLOW_SIGNUP` | `true` | Whether new reviewers can create their own account on the page. |
 | `SECRET_KEY` | *(random at start-up)* | Signs sign-in tokens. Set it so sign-ins survive a restart. |
 | `TOKEN_HOURS` | `8` | How long a sign-in lasts. |
 | `PORT` | `8000` | Port inside the container (hosting services often set this). |
@@ -176,6 +180,7 @@ Interactive docs: **http://localhost:8000/docs**
 |---|---|---|---|
 | `POST` | `/refunds` | anyone | Start a run. Body: `{"order_id": "1002", "reason": "...", "amount": 2999}`. Returns `completed`, `rejected` or `pending_review`. Customers get a short answer; a signed-in reviewer gets the full row. |
 | `GET` | `/refunds/{id}/status` | anyone | A customer checks their refund by reference. |
+| `POST` | `/signup` | anyone | Create a reviewer account. Body: `{"name": "...", "username": "...", "password": "..."}`. Returns a token. |
 | `POST` | `/login` | anyone | Body: `{"username": "...", "password": "..."}`. Returns a token. |
 | `GET` | `/health`, `/config` | anyone | Health check; threshold and AI mode (never the API key or passwords). |
 | `GET` | `/refunds/pending` | reviewer | Runs waiting for a human decision. |
@@ -183,7 +188,7 @@ Interactive docs: **http://localhost:8000/docs**
 | `GET` | `/me`, `/refunds`, `/refunds/{id}`, `/audit`, `/orders`, `/stats` | reviewer | Who is signed in; all runs; one run; audit log; orders; numbers. |
 
 "Reviewer" endpoints need the header `Authorization: Bearer <token>`.
-Errors: `401` not signed in, `403` deciding a refund you entered yourself, `404` unknown refund id, `409` refund already decided, `422` invalid input.
+Errors: `401` not signed in, `403` deciding a refund you entered yourself, `404` unknown refund id, `409` refund already decided or username taken, `422` invalid input.
 
 ```bash
 # a customer starts a refund that needs review
@@ -209,7 +214,7 @@ python3 -m venv .venv
 .venv/bin/pytest -v
 ```
 
-71 tests, about 3 seconds. They use a temporary database and the offline rules, so they never touch your data and never call the paid API.
+85 tests, about 3 seconds. They use a temporary database and the offline rules, so they never touch your data and never call the paid API.
 
 | File | Covers |
 |---|---|

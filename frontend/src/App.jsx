@@ -99,8 +99,8 @@ export default function App() {
 
   // ---------- Not signed in: the public site ----------
   if (!user) {
-    // The sign-in page is the first page. Only #/request shows the customer page.
-    const publicPage = hash === "request" ? "request" : "login";
+    // The sign-in page is the first page. #/request is for customers, #/signup makes an account.
+    const publicPage = ["request", "signup"].includes(hash) ? hash : "login";
     return <PublicSite page={publicPage} config={config} onSignedIn={signedIn} />;
   }
 

@@ -7,6 +7,9 @@ WHO can sign in
     Each account is  username:password:Display name  and accounts are separated by commas.
     Passwords are turned into a hash as soon as they are read; only the hashes are kept.
 
+    New people can also create their own account on the page (POST /signup). Those are saved
+    in the reviewer_accounts table. Set ALLOW_SIGNUP=false to turn this off.
+
 HOW sign-in works
     1. The reviewer sends their username and password to POST /login.
     2. If they match, the server gives back a TOKEN: a small note saying
@@ -21,10 +24,12 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import time
 
 import config
+import database
 
 
 def _hash(password: str, salt: bytes) -> bytes:
@@ -66,9 +71,50 @@ def public_account(account: dict) -> dict:
     return {"username": account["username"], "name": account["name"]}
 
 
+def find_account(username: str):
+    """Look in the REVIEWERS setting first, then in the accounts people created themselves."""
+    username = username.strip().lower()
+    if username in REVIEWERS:
+        return REVIEWERS[username]
+    row = database.get_reviewer(username)
+    if row is None:
+        return None
+    return {"username": row["username"], "name": row["name"], "salt": row["salt"], "hash": row["password_hash"]}
+
+
+class AccountTaken(Exception):
+    """The username or name already belongs to someone."""
+
+
+def create_account(username: str, name: str, password: str) -> dict:
+    """Save a new reviewer account. Raises ValueError (bad input) or AccountTaken."""
+    username = username.strip().lower()
+    name = " ".join(name.split())           # tidy up extra spaces
+    if not re.fullmatch(r"[a-z0-9._-]{3,30}", username):
+        raise ValueError("Username must be 3 to 30 letters, numbers, dots, dashes or underscores.")
+    if not 2 <= len(name) <= 60 or not name.isprintable():
+        raise ValueError("Your name must be 2 to 60 characters.")
+    if len(password) < 8:
+        raise ValueError("Password must be at least 8 characters.")
+
+    # The audit log shows names, so nobody may look like another reviewer or like the app itself.
+    lower = name.lower()
+    if lower in ("system", "customer") or lower.startswith("agent"):
+        raise ValueError("Please choose a different name; that one is used by the app.")
+    if username in REVIEWERS:
+        raise AccountTaken("That username is already taken.")
+    if lower in {account["name"].lower() for account in REVIEWERS.values()}:
+        raise AccountTaken("Someone already uses that name. Add your surname or team.")
+
+    salt = os.urandom(16)
+    if not database.add_reviewer(username, name, salt, _hash(password, salt)):
+        raise AccountTaken("That username or name is already taken.")
+    return find_account(username)
+
+
 def check_login(username: str, password: str):
     """Return the account if the username and password match, otherwise None."""
-    account = REVIEWERS.get(username.strip().lower())
+    account = find_account(username)
     if account is None:
         _hash(password, b"timing-safety")   # take the same time, so wrong usernames can't be spotted
         return None
@@ -98,6 +144,6 @@ def read_token(token: str):
         payload = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
         if payload["exp"] < time.time():
             return None                                  # expired
-        return REVIEWERS.get(payload["u"])               # None if the account was removed
+        return find_account(payload["u"])                # None if the account was removed
     except (ValueError, KeyError, TypeError):
         return None

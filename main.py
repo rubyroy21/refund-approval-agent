@@ -7,6 +7,7 @@ Endpoints from the brief:
     POST /refunds/{id}/decision    approve, edit or reject a waiting run  (reviewers only)
 
 Sign-in:
+    POST /signup                   create a reviewer account -> a sign-in token
     POST /login                    username + password -> a sign-in token
     GET  /me                       who is signed in                       (reviewers only)
 
@@ -87,6 +88,12 @@ class Login(BaseModel):
     password: str = Field(min_length=1, max_length=200)
 
 
+class SignUp(BaseModel):
+    name: str = Field(max_length=100, examples=["Asha (Finance)"])
+    username: str = Field(max_length=100)
+    password: str = Field(max_length=200)
+
+
 # What a customer is allowed to see about their refund (not the agent's notes).
 CUSTOMER_FIELDS = ("run_id", "order_id", "status", "requested_amount", "final_amount",
                    "customer_message", "created_at")
@@ -105,6 +112,20 @@ def login(body: Login):
     account = auth.check_login(body.username, body.password)
     if account is None:
         raise HTTPException(status_code=401, detail="Wrong username or password.")
+    return {"token": auth.make_token(account["username"]), **auth.public_account(account)}
+
+
+@app.post("/signup", status_code=201)
+def signup(body: SignUp):
+    """Create a reviewer account and sign in straight away."""
+    if not config.ALLOW_SIGNUP:
+        raise HTTPException(status_code=403, detail="Creating accounts is turned off.")
+    try:
+        account = auth.create_account(body.username, body.name, body.password)
+    except auth.AccountTaken as err:
+        raise HTTPException(status_code=409, detail=str(err))
+    except ValueError as err:
+        raise HTTPException(status_code=422, detail=str(err))
     return {"token": auth.make_token(account["username"]), **auth.public_account(account)}
 
 
@@ -177,6 +198,7 @@ def get_config():
         "ai_mode": "Claude" if config.USE_REAL_AI else "Offline rules",
         "model": config.CLAUDE_MODEL if config.USE_REAL_AI else None,
         "reviewers_configured": bool(auth.REVIEWERS),
+        "signup_enabled": config.ALLOW_SIGNUP,
     }
 
 

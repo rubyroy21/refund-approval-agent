@@ -12,7 +12,7 @@ import sys
 import database
 
 database.init_db()        # make sure the tables exist
-database.clear_all_data() # empty everything, sample orders come back
+database.clear_all_data(keep_accounts=True)  # sample orders come back; accounts stay
 print("Emptied the demo data; sample orders are back.")
 
 if "--samples" in sys.argv:

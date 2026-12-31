@@ -9,6 +9,7 @@ Tables:
   refund_requests  - one row per agent run, so we can list what is pending
   payments         - refunds that were actually paid out
   audit_log        - who decided what, and when (for Finance)
+  reviewer_accounts - people who signed up on the page (password hashes, never passwords)
 """
 import sqlite3
 from datetime import datetime, timezone
@@ -90,6 +91,15 @@ def init_db():
                 details    TEXT,
                 created_at TEXT NOT NULL
             );
+
+            -- COLLATE NOCASE + UNIQUE: "Priya" and "priya" count as the same name.
+            CREATE TABLE IF NOT EXISTS reviewer_accounts (
+                username      TEXT PRIMARY KEY COLLATE NOCASE,
+                name          TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                salt          BLOB NOT NULL,
+                password_hash BLOB NOT NULL,
+                created_at    TEXT NOT NULL
+            );
             """
         )
         # Databases made before reviewer login don't have the requested_by column yet: add it.
@@ -102,8 +112,9 @@ def init_db():
         )
 
 
-def clear_all_data():
+def clear_all_data(keep_accounts=False):
     """Empty every table in refunds.db AND checkpoints.db, then add the sample orders back.
+    keep_accounts=True leaves the people who signed up (reset_demo.py uses it).
     Used by reset_demo.py and the tests. The files are never deleted, because a
     running server keeps them open."""
     for path in (config.DATABASE_PATH, config.CHECKPOINT_PATH):
@@ -111,8 +122,29 @@ def clear_all_data():
             tables = [row[0] for row in conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
             for table in tables:
+                if keep_accounts and table == "reviewer_accounts":
+                    continue
                 conn.execute(f'DELETE FROM "{table}"')
     init_db()
+
+
+# ---------- Reviewer accounts (people who signed up) ----------
+
+def add_reviewer(username, name, salt, password_hash):
+    """Save a new account. Returns False if the username or name is already taken."""
+    try:
+        with get_connection() as conn:
+            conn.execute("INSERT INTO reviewer_accounts VALUES (?, ?, ?, ?, ?)",
+                         (username, name, salt, password_hash, now()))
+        return True
+    except sqlite3.IntegrityError:
+        return False
+
+
+def get_reviewer(username):
+    with get_connection() as conn:
+        row = conn.execute("SELECT * FROM reviewer_accounts WHERE username = ?", (username,)).fetchone()
+    return dict(row) if row else None
 
 
 # ---------- Orders ----------

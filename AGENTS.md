@@ -37,7 +37,8 @@ graph.py         builds the graph; start_refund() and submit_decision() helpers
 main.py          FastAPI app and endpoints (public + reviewer-only via Depends); serves the built React app
 reset_demo.py    empties demo tables (never deletes the DB files: the server holds them open); --samples adds example refunds
 money.py         format_inr(): rupee formatting with Indian digit grouping (₹12,34,567)
-frontend/        React UI (Vite). Not signed in: PublicSite (SignInPage is the first page; CustomerPage only at #/request).
+frontend/        React UI (Vite). Not signed in: PublicSite (SignInPage is the first page; SignUpPage #/signup;
+                 CustomerPage #/request; AuthLayout.jsx = the look both account pages share).
                  Signed in: src/App.jsx loads data + picks the page; src/pages.js = sidebar pages in groups
                  (hash routing: #/queue, #/new, #/refunds, #/audit, #/orders, #/how); src/components/ = one file
                  per page/part; src/api.js = every server call + money()/when() formatters (en-IN);
@@ -84,11 +85,13 @@ START → intake → assess → gate ─(final amount > 0)→ execute → notify
   Don't add buttons for features that don't exist (no "Forgot password" / "Remember me").
   Sentence-case labels, no all-caps, no "→" in buttons; buttons say exactly what happens ("Approve ₹54,990", "Reject refund").
 - A new API path must also be added to the dev proxy list in `frontend/vite.config.js`.
-- **Sign-in:** reviewer endpoints use `Depends(signed_in_reviewer)` (401 without a valid token). Public: `POST /refunds`,
+- **Sign-in:** reviewer endpoints use `Depends(signed_in_reviewer)` (401 without a valid token). Public: `POST /refunds`, `POST /signup`,
   `GET /refunds/{id}/status`, `POST /login`, `GET /health`, `GET /config`. Customers only ever get `customer_view()`.
   The audit actor for a decision is the signed-in account's name; never accept a reviewer name from the request body.
 - **Four-eyes rule:** a reviewer cannot decide a refund they entered (`requested_by`); `submit_decision` raises
-  `PermissionError` → 403. Accounts live only in `.env` (`REVIEWERS`, `SECRET_KEY`); never commit or print passwords.
+  `PermissionError` → 403. Accounts come from `.env` (`REVIEWERS`) or from
+  sign-up (`reviewer_accounts` table, hashes only; `ALLOW_SIGNUP=false` turns it off). A new account may not reuse another
+  reviewer's name or an app name like "system" or "agent". `reset_demo.py` keeps accounts. Never commit or print passwords.
 - Keep the offline rules mode working: the demo must run with no API key.
 - Docker: one image (Node stage builds React, Python stage runs it), non-root user, both DBs in `/data`
   (named volume `refund-data`), port from `$PORT`, `HEALTHCHECK` hits `/health`. `.env` is read at runtime via
@@ -123,7 +126,7 @@ docker compose down                                                   # stop (da
        (errors: 404 unknown id, 409 already decided, 422 bad input)
 - [x] 6. React frontend: stats, flow diagram, orders, new-request form, pending list with
        Approve / Edit / Reject, all runs, audit log (no polling: loads once, reloads after each action, plus a Refresh button)
-- [x] 7. Tests (pytest, 71): nodes, graph pause/resume/restart, API endpoints and error codes
+- [x] 7. Tests (pytest, 85): nodes, graph pause/resume/restart, API endpoints and error codes
 - [x] 8. `Dockerfile` + `docker-compose.yml` with a persistent volume for both SQLite files
        (verified: pending refund survives `restart` and `down`/`up`)
 - [x] 9. README: architecture diagram, run, deploy, tests, threshold setting, audit log sample; push to GitHub

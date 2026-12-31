@@ -42,6 +42,10 @@ CHECKPOINT_PATH = os.getenv("CHECKPOINT_PATH", "checkpoints.db")
 # Set this in .env (never in the code). With no accounts, nobody can sign in.
 REVIEWERS = os.getenv("REVIEWERS", "")
 
+# May new people create their own reviewer account on the page? "false" turns it off,
+# and then only the REVIEWERS accounts above can sign in.
+ALLOW_SIGNUP = os.getenv("ALLOW_SIGNUP", "true").strip().lower() in ("true", "1", "yes")
+
 # A long random secret used to sign sign-in tokens. If it is empty, a random one is
 # made each time the server starts (then everyone must sign in again after a restart).
 SECRET_KEY = os.getenv("SECRET_KEY", "")

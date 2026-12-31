@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 // While developing (npm run dev), the React app runs on port 5173 and
 // forwards ("proxies") API calls to the FastAPI server on port 8000.
 const API = "http://localhost:8000";
-const apiPaths = ["/refunds", "/health", "/audit", "/orders", "/stats", "/config", "/login", "/me"];
+const apiPaths = ["/refunds", "/health", "/audit", "/orders", "/stats", "/config", "/login", "/signup", "/me"];
 
 export default defineConfig({
   plugins: [react()],

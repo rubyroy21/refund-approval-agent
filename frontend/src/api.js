@@ -50,6 +50,8 @@ export const api = {
   // Sign-in
   login: (username, password) =>
     request("/login", { method: "POST", body: JSON.stringify({ username, password }) }),
+  signup: (name, username, password) =>
+    request("/signup", { method: "POST", body: JSON.stringify({ name, username, password }) }),
   me: () => request("/me"),
 
   // Public (no sign-in needed)

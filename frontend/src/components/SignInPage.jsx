@@ -1,29 +1,15 @@
-// SignInPage.jsx - reviewers sign in here (calls POST /login).
-// Accounts are set by the person running the server, in the REVIEWERS setting in .env.
-//
-// Layout: one big card on a grey page.
-//   left  (white): logo, the sign-in form, a link for customers
-//   right (blue):  a headline and a tilted tablet showing a preview of the review queue
-// On phones the blue half is hidden, so only the form shows.
+// SignInPage.jsx - the first page: reviewers sign in here (calls POST /login).
+// Accounts come from the REVIEWERS setting, or from the create-account page.
 import { useState } from "react";
-import { api, money, setToken } from "../api.js";
+import { api, setToken } from "../api.js";
 import Icon from "./Icon.jsx";
-import AppPreview from "./AppPreview.jsx";
-
-// Server messages turned into words a reviewer understands.
-function friendlyError(message) {
-  if (message === "Not Found") return "The server doesn't know about sign-in yet. Restart it so it runs the latest code.";
-  if (message.startsWith("Failed to fetch")) return "Can't reach the server. Check that it is running.";
-  return message;
-}
+import AuthLayout, { PasswordField, friendlyError } from "./AuthLayout.jsx";
 
 export default function SignInPage({ config, onSignedIn }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const threshold = config?.threshold ?? 100;
 
   async function submit(event) {
     event.preventDefault();
@@ -39,63 +25,36 @@ export default function SignInPage({ config, onSignedIn }) {
   }
 
   return (
-    <div className="login-page">
-      <div className="login-card">
-        {/* ---------- Left: the form ---------- */}
-        <div className="login-form-side">
-          <a className="brand dark" href="#/login">
-            <span className="brand-mark" aria-hidden="true">₹</span>
-            <span className="brand-name">Refund Desk</span>
-          </a>
+    <AuthLayout config={config}>
+      <h1>Sign in to review refunds</h1>
+      <p className="muted">
+        {config?.signup_enabled
+          ? <>New here? <a href="#/signup">Create an account</a></>
+          : "Use the username and password the app owner gave you."}
+      </p>
 
-          <div className="login-form-wrap">
-            <h1>Sign in to review refunds</h1>
-            <p className="muted">Use the username and password the app owner gave you.</p>
-
-            {config && !config.reviewers_configured && (
-              <div className="banner warn">
-                No reviewer accounts are set up yet. Add a <code>REVIEWERS</code> line to the server's <code>.env</code> file
-                (see <code>.env.example</code>), then restart the server.
-              </div>
-            )}
-
-            <form className="stack" onSubmit={submit}>
-              <label>Username
-                <span className="field-with-icon">
-                  <Icon name="user" size={18} />
-                  <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Enter your username"
-                         autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus required maxLength={100} />
-                </span>
-              </label>
-              <label>Password
-                <span className="field-with-icon">
-                  <Icon name="lock" size={18} />
-                  <input type={showPassword ? "text" : "password"} value={password} placeholder="Enter your password"
-                         onChange={(e) => setPassword(e.target.value)}
-                         autoComplete="current-password" required maxLength={200} />
-                  <button type="button" className="password-toggle" onClick={() => setShowPassword((s) => !s)}
-                          aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>
-                    <Icon name={showPassword ? "eyeOff" : "eye"} size={18} />
-                  </button>
-                </span>
-              </label>
-              {error && <div className="banner error" role="alert">{error}</div>}
-              <button className="btn primary big" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
-            </form>
-          </div>
-
-          <p className="login-foot">
-            Are you a customer? <a href="#/request">Ask for a refund</a>
-          </p>
+      {config && !config.reviewers_configured && !config.signup_enabled && (
+        <div className="banner warn">
+          No reviewer accounts are set up yet. Add a <code>REVIEWERS</code> line to the server's <code>.env</code> file
+          (see <code>.env.example</code>), then restart the server.
         </div>
+      )}
 
-        {/* ---------- Right: blue panel with the app preview ---------- */}
-        <div className="login-showcase" aria-hidden="true">
-          <h2>Refunds above {money(threshold)} wait for a person.</h2>
-          <p>The agent pays small refunds on its own. You approve, edit or reject the rest, and every decision is saved under your name.</p>
-          <AppPreview />
-        </div>
-      </div>
-    </div>
+      <form className="stack" onSubmit={submit}>
+        <label>Username
+          <span className="field-with-icon">
+            <Icon name="user" size={18} />
+            <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Enter your username"
+                   autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus required maxLength={100} />
+          </span>
+        </label>
+        <label>Password
+          <PasswordField value={password} onChange={setPassword} placeholder="Enter your password"
+                         autoComplete="current-password" />
+        </label>
+        {error && <div className="banner error" role="alert">{error}</div>}
+        <button className="btn primary big" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+      </form>
+    </AuthLayout>
   );
 }
