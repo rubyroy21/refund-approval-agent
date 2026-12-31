@@ -27,9 +27,7 @@ export default function PublicSite({ page, config, onSignedIn }) {
         </nav>
       </header>
 
-      <main className="public-main">
-        <CustomerPage config={config} />
-      </main>
+      <CustomerPage config={config} />
     </div>
   );
 }

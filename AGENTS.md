@@ -82,6 +82,8 @@ START → intake → assess → gate ─(final amount > 0)→ execute → notify
   `sidebarCollapsed`); under 900px it is a slide-in drawer from a slim top bar.
   Sign-in page (#/login, no top bar): fills the whole screen, form on the left (logo, icons in inputs, show-password),
   solid blue panel on the right with a headline and a tilted tablet (`AppPreview.jsx`, static example data); phones show the form only.
+  Customer page (#/request): solid blue header band, form card overlapping it with example product cards, and a side
+  column (what happens next, check a refund).
   Don't add buttons for features that don't exist (no "Forgot password" / "Remember me").
   Sentence-case labels, no all-caps, no "→" in buttons; buttons say exactly what happens ("Approve ₹54,990", "Reject refund").
 - A new API path must also be added to the dev proxy list in `frontend/vite.config.js`.

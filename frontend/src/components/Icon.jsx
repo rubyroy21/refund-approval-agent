@@ -1,5 +1,9 @@
 // Icon.jsx - small line icons drawn with SVG (no icon library needed).
 const PATHS = {
+  phone: "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2",
+  laptop: "M5 5h14v10H5zM5 15l-2 4h18l-2-4",
+  jacket: "M9 3l3 3 3-3 5 4-2 4-1-1v11H7V10l-1 1-2-4zM12 6v15",
+  watch: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM9 7.8L9.5 3h5l.5 4.8M9 16.2l.5 4.8h5l.5-4.8M12 10v2l1.5 1",
   inbox: "M4 13h4l1.5 3h5L16 13h4M5 5h14l1 8v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5z",
   plus: "M12 5v14M5 12h14",
   list: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
