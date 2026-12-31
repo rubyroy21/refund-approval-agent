@@ -5,9 +5,17 @@ import { useState } from "react";
 import { api, money, when } from "../api.js";
 import Icon from "./Icon.jsx";
 
-const SUGGESTION = { approve: "full refund", partial: "partial refund", deny: "no refund" };
+const SUGGESTION = { approve: "a full refund", partial: "a partial refund", deny: "no refund" };
 
-export default function PendingRefunds({ pending, username, onDone }) {
+// The confirmation shown at the top of the queue after a decision.
+function resultText(action, product, finalAmount) {
+  if (action === "reject") return `Rejected the refund for ${product}.`;
+  if (!finalAmount) return `Decided: no refund for ${product}.`;
+  const verb = action === "edit" ? "Edited and approved" : "Approved";
+  return `${verb}: ${money(finalAmount)} for ${product}.`;
+}
+
+export default function PendingRefunds({ pending, username, onDecided }) {
   if (pending.length === 0) {
     return (
       <div className="empty">
@@ -20,12 +28,12 @@ export default function PendingRefunds({ pending, username, onDone }) {
   }
   return (
     <div className="queue">
-      {pending.map((r) => <ReviewCard key={r.run_id} refund={r} username={username} onDone={onDone} />)}
+      {pending.map((r) => <ReviewCard key={r.run_id} refund={r} username={username} onDecided={onDecided} />)}
     </div>
   );
 }
 
-function ReviewCard({ refund, username, onDone }) {
+function ReviewCard({ refund, username, onDecided }) {
   // mode: "view" (three buttons) | "edit" (change amount/reason) | "reject" (give a reason)
   const [mode, setMode] = useState("view");
   const [amount, setAmount] = useState(String(refund.draft_amount ?? ""));
@@ -41,8 +49,8 @@ function ReviewCard({ refund, username, onDone }) {
   async function send(decision) {
     setBusy(true); setError("");
     try {
-      await api.decide(refund.run_id, decision);
-      onDone(); // reload the data; this card leaves the queue
+      const done = await api.decide(refund.run_id, decision);
+      onDecided(resultText(decision.action, refund.product, done.final_amount));
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -77,7 +85,7 @@ function ReviewCard({ refund, username, onDone }) {
             <span className="amount">{money(refund.requested_amount)}</span>
           </div>
           <div className={"ledger-col suggests " + refund.draft_decision}>
-            <span className="ledger-label">Agent suggests a {SUGGESTION[refund.draft_decision] ?? refund.draft_decision}</span>
+            <span className="ledger-label">Agent suggests {SUGGESTION[refund.draft_decision] ?? refund.draft_decision}</span>
             <span className="amount">{money(refund.draft_amount)}</span>
             <span className="muted">{refund.draft_reason}</span>
           </div>
@@ -94,7 +102,7 @@ function ReviewCard({ refund, username, onDone }) {
             <button className="btn approve" disabled={busy} onClick={() => send({ action: "approve" })}>
               {refund.draft_amount > 0 ? `Approve ${money(refund.draft_amount)}` : "Approve no refund"}
             </button>
-            <button className="btn" disabled={busy} onClick={() => setMode("edit")}>Edit amount</button>
+            <button className="btn" disabled={busy} onClick={() => setMode("edit")}>Edit amount or reason</button>
             <button className="btn reject" disabled={busy} onClick={() => setMode("reject")}>Reject</button>
           </div>
         )}

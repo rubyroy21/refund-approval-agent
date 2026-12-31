@@ -37,10 +37,11 @@ graph.py         builds the graph; start_refund() and submit_decision() helpers
 main.py          FastAPI app and endpoints (public + reviewer-only via Depends); serves the built React app
 reset_demo.py    empties demo tables (never deletes the DB files: the server holds them open); --samples adds example refunds
 money.py         format_inr(): rupee formatting with Indian digit grouping (₹12,34,567)
-frontend/        React UI (Vite). Not signed in: PublicSite (CustomerPage #/request, SignInPage #/login).
+frontend/        React UI (Vite). Not signed in: PublicSite (SignInPage is the first page; CustomerPage only at #/request).
                  Signed in: src/App.jsx loads data + picks the page; src/pages.js = sidebar pages in groups
                  (hash routing: #/queue, #/new, #/refunds, #/audit, #/orders, #/how); src/components/ = one file
-                 per page/part; src/api.js = every server call + money()/when() formatters (en-IN).
+                 per page/part; src/api.js = every server call + money()/when() formatters (en-IN);
+                 src/examples.js = the one-click example requests (1 small, 3 large) used in the demo.
                  `npm run build` → frontend/dist, served by FastAPI at / (index.html sent with no-cache)
 tests/           pytest: conftest.py points DBs at a temp dir + AI_MODE=rules BEFORE importing app code;
                  test_nodes.py, test_graph.py, test_api.py, test_money.py

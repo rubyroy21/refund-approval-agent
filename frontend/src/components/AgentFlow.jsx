@@ -36,6 +36,16 @@ export default function AgentFlow({ threshold }) {
       </ol>
 
       <section className="panel note">
+        <h2>How the pause works</h2>
+        <ul>
+          <li><code>interrupt()</code> stops the graph at the gate and saves the whole run to a database.</li>
+          <li>Nothing keeps running while it waits, so a reviewer can take minutes or days.</li>
+          <li><code>Command(resume=...)</code> loads the saved run and continues it with the reviewer's decision.</li>
+          <li>A normal function call keeps its progress only in memory, so a restart would lose it.</li>
+        </ul>
+      </section>
+
+      <section className="panel note">
         <h2>Safety rules</h2>
         <ul>
           <li>The AI can never refund more than the customer paid, minus earlier refunds.</li>

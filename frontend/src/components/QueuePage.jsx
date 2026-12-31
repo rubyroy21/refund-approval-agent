@@ -1,10 +1,18 @@
 // QueuePage.jsx - the home page: the totals, then the refunds waiting for a decision.
+import { useState } from "react";
 import { money } from "../api.js";
 import Icon from "./Icon.jsx";
 import PendingRefunds from "./PendingRefunds.jsx";
 import RefreshButton from "./RefreshButton.jsx";
 
 export default function QueuePage({ pending, stats, threshold, username, onDone, updatedAt }) {
+  const [notice, setNotice] = useState("");   // what just happened, e.g. "Approved ₹2,999 for ..."
+
+  function decided(text) {
+    setNotice(text);
+    onDone();               // reload the data; the card leaves the queue
+  }
+
   return (
     <>
       <div className="page-head with-action">
@@ -34,10 +42,16 @@ export default function QueuePage({ pending, stats, threshold, username, onDone,
         </div>
       </dl>
 
+      {notice && (
+        <div className="banner ok" role="status">
+          {notice} Saved under your name in the <a href="#/audit">audit log</a>.
+        </div>
+      )}
+
       {pending.length > 0 && (
         <h2 className="section-title">Waiting for your decision <span className="badge">{pending.length}</span></h2>
       )}
-      <PendingRefunds pending={pending} username={username} onDone={onDone} />
+      <PendingRefunds pending={pending} username={username} onDecided={decided} />
     </>
   );
 }

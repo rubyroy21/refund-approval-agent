@@ -94,7 +94,7 @@ cp .env.example .env        # then set reviewer passwords (and optionally ANTHRO
 docker compose up --build
 ```
 
-Open **http://localhost:8000**: customers ask for a refund there; reviewers click *Reviewer sign in*. Health check: **http://localhost:8000/health** → `{"status":"ok"}`.
+Open **http://localhost:8000**: reviewers sign in there; customers click *Ask for a refund* (`/#/request`). Health check: **http://localhost:8000/health** → `{"status":"ok"}`.
 
 - No API key? It still works: decisions are drafted by the built-in offline rules (the sidebar shows *Offline rules*).
 - Add demo data: `docker compose exec app python reset_demo.py --samples`

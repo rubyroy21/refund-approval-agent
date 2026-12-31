@@ -1,13 +1,7 @@
 // NewRefundForm.jsx - start a refund as if you were a customer (calls POST /refunds).
 import { useState } from "react";
 import { api, money } from "../api.js";
-
-// One-click examples for the demo (amounts in rupees).
-const EXAMPLES = [
-  { label: "Broken phone cover, ₹99", order: "1001", reason: "The phone cover arrived broken", amount: 99 },
-  { label: "Jacket no longer wanted, ₹2,999", order: "1002", reason: "I changed my mind about the jacket", amount: 2999 },
-  { label: "Defective laptop, ₹54,990", order: "1004", reason: "The laptop screen is defective", amount: 54990 },
-];
+import { EXAMPLES } from "../examples.js";
 
 export default function NewRefundForm({ orders, threshold, onDone }) {
   const [orderId, setOrderId] = useState("");

@@ -43,7 +43,7 @@ export default function SignInPage({ config, onSignedIn }) {
       <div className="login-card">
         {/* ---------- Left: the form ---------- */}
         <div className="login-form-side">
-          <a className="brand dark" href="#/request">
+          <a className="brand dark" href="#/login">
             <span className="brand-mark" aria-hidden="true">₹</span>
             <span className="brand-name">Refund Desk</span>
           </a>
@@ -85,7 +85,7 @@ export default function SignInPage({ config, onSignedIn }) {
           </div>
 
           <p className="login-foot">
-            Not a reviewer? <a href="#/request">Ask for a refund</a> instead.
+            Are you a customer? <a href="#/request">Ask for a refund</a>
           </p>
         </div>
 

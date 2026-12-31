@@ -1,5 +1,5 @@
 // App.jsx - the whole app.
-//   Not signed in -> the public site: customers ask for a refund, reviewers sign in.
+//   Not signed in -> the sign-in page comes first; customers use #/request.
 //   Signed in     -> the reviewer pages, with the sidebar.
 import { useCallback, useEffect, useState } from "react";
 import { api, getToken, setToken, whenSignedOut } from "./api.js";
@@ -99,9 +99,8 @@ export default function App() {
 
   // ---------- Not signed in: the public site ----------
   if (!user) {
-    // A reviewer page (or #/login) shows the sign-in page; anything else is the customer page.
-    const wantsReviewerPage = hash === "login" || PAGES.some((p) => p.id === hash);
-    const publicPage = wantsReviewerPage ? "login" : "request";
+    // The sign-in page is the first page. Only #/request shows the customer page.
+    const publicPage = hash === "request" ? "request" : "login";
     return <PublicSite page={publicPage} config={config} onSignedIn={signedIn} />;
   }
 
@@ -138,7 +137,7 @@ export default function App() {
           )}
           {page === "new" && <NewRefundForm orders={orders} threshold={threshold} onDone={refresh} />}
           {page === "refunds" && <RunsTable runs={runs} onRefresh={refresh} updatedAt={updatedAt} />}
-          {page === "audit" && <AuditLog entries={audit} onRefresh={refresh} updatedAt={updatedAt} />}
+          {page === "audit" && <AuditLog entries={audit} runs={runs} onRefresh={refresh} updatedAt={updatedAt} />}
           {page === "orders" && <OrdersTable orders={orders} threshold={threshold} />}
           {page === "how" && <AgentFlow threshold={threshold} />}
         </main>

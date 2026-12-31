@@ -45,6 +45,14 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.85em; }
 .strong { font-weight: 600; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
+/* Two joined buttons where one is chosen, e.g. "All steps | Reviewer decisions" */
+.segmented { display: inline-flex; justify-self: start; padding: 3px; gap: 3px; background: var(--surface);
+             border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.segmented button { font: inherit; font-size: 14px; font-weight: 500; padding: 7px 14px; border: 0; border-radius: 7px;
+                    background: none; color: var(--ink-soft); cursor: pointer; }
+.segmented button:hover { color: var(--ink); }
+.segmented button[aria-pressed="true"] { background: var(--blue-wash); color: var(--blue); font-weight: 600; }
+
 /* ---------- App layout: matte black sidebar + content ---------- */
 .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh;
        transition: grid-template-columns .2s ease; }   /* smooth collapse / expand */
@@ -303,9 +311,8 @@ main.public-main { max-width: 680px; }
 .login-form-wrap > .banner { margin-bottom: 20px; }
 .login-form-wrap .stack { gap: 18px; }
 .login-form-wrap .btn.big { margin-top: 8px; }
-.login-foot { font-size: 13px; color: var(--ink-faint); }
-.login-foot a { color: var(--ink-soft); text-underline-offset: 3px; }
-.login-foot a:hover { color: var(--blue); }
+.login-foot { font-size: 14px; color: var(--ink-soft); }
+.login-foot a { font-weight: 600; }
 
 /* Inputs with an icon at the start (and the eye button at the end for the password) */
 .field-with-icon { position: relative; display: block; }
