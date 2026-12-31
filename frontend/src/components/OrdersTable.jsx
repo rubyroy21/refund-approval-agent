@@ -9,7 +9,7 @@ export default function OrdersTable({ orders, threshold }) {
         <p>The sample orders the agent looks up before it decides. Use these order numbers in a new request.</p>
       </div>
       <section className="panel flush">
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Orders table">
           <table>
             <thead>
               <tr><th>Order</th><th>Customer</th><th>Product</th><th>Ordered on</th><th className="num">Paid</th><th>A full refund</th></tr>

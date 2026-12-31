@@ -128,7 +128,7 @@ docker compose down                                                   # stop (da
        (errors: 404 unknown id, 409 already decided, 422 bad input)
 - [x] 6. React frontend: stats, flow diagram, orders, new-request form, pending list with
        Approve / Edit / Reject, all runs, audit log (no polling: loads once, reloads after each action, plus a Refresh button)
-- [x] 7. Tests (pytest, 93): nodes, graph pause/resume/restart, API endpoints and error codes
+- [x] 7. Tests (pytest, 97): nodes, graph pause/resume/restart, API endpoints and error codes
 - [x] 8. `Dockerfile` + `docker-compose.yml` with a persistent volume for both SQLite files
        (verified: pending refund survives `restart` and `down`/`up`)
 - [x] 9. README: architecture diagram, run, deploy, tests, threshold setting, audit log sample; push to GitHub

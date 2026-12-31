@@ -241,7 +241,14 @@ label { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: var(-
 .empty .btn { margin-top: 12px; }
 
 /* ---------- Tables ---------- */
-.table-wrap { overflow-x: auto; }
+/* Long or wide tables scroll inside their card, and the headings stay in view.
+   The scroll bar is styled so it is always visible (Macs normally hide it). */
+.table-wrap { overflow: auto; max-height: max(320px, calc(100vh - 250px)); }
+.table-wrap::-webkit-scrollbar { width: 12px; height: 12px; }
+.table-wrap::-webkit-scrollbar-track { background: var(--soft); }
+.table-wrap::-webkit-scrollbar-thumb { background: var(--line-strong); border: 3px solid var(--soft); border-radius: 8px; }
+.table-wrap::-webkit-scrollbar-thumb:hover { background: var(--ink-faint); }
+.table-wrap thead th { position: sticky; top: 0; z-index: 1; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: top; }
 th { font-size: 12px; font-weight: 600; color: var(--ink-soft); background: var(--soft); }

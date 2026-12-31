@@ -47,7 +47,7 @@ export default function AuditLog({ entries, runs, onRefresh, updatedAt }) {
         <button aria-pressed={onlyDecisions} onClick={() => setOnlyDecisions(true)}>Reviewer decisions</button>
       </div>
       <section className="panel flush">
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Audit log table">
           <table>
             <thead>
               <tr><th>When</th><th>Who</th><th>What happened</th><th className="num">Amount</th><th>Details</th><th>Refund</th></tr>

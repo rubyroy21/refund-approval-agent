@@ -168,7 +168,25 @@ def ask_rules(state: RefundState) -> dict:
             "reason": "The reason given is not covered by our refund policy."}
 
 
+def explain_failure(err: Exception) -> str:
+    """Why the AI didn't answer, in a few plain words for the audit log.
+    We never copy the full error there; it goes to the server log only."""
+    code = getattr(err, "status_code", None)
+    if code == 429:
+        return "usage limit reached (429)"
+    if code in (400, 401, 403):
+        return f"key or request refused ({code})"
+    if code == 404:
+        return "model not found (404)"
+    if code and code >= 500:
+        return f"service busy ({code})"
+    if "Timeout" in type(err).__name__:
+        return "took too long"
+    return type(err).__name__
+
+
 def assess(state: RefundState) -> dict:
+    note = ""       # added to the audit log when the AI could not be used
     # Problems found at intake mean an automatic "deny" - no AI needed.
     if state.get("error"):
         draft = {"decision": "deny", "amount": 0.0, "reason": state["error"]}
@@ -184,6 +202,7 @@ def assess(state: RefundState) -> dict:
         except Exception as err:  # no internet, bad key, refusal... keep the demo running
             print(f"[assess] {source} unavailable ({err}); using offline rules instead.")
             draft = ask_rules(state)
+            note = f" [{source.capitalize()} didn't answer: {explain_failure(err)}. Rules used instead.]"
             source = "rules"
     else:
         draft = ask_rules(state)
@@ -195,7 +214,7 @@ def assess(state: RefundState) -> dict:
         amount = 0.0
 
     database.add_audit(state["run_id"], actor=f"agent ({source})", action="drafted",
-                       amount=amount, details=f"{draft['decision']}: {draft['reason']}")
+                       amount=amount, details=f"{draft['decision']}: {draft['reason']}{note}")
 
     return {"decision": draft["decision"], "amount": round(amount, 2),
             "decision_reason": draft["reason"], "ai_source": source}

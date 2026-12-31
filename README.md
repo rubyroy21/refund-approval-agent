@@ -216,7 +216,7 @@ python3 -m venv .venv
 .venv/bin/pytest -v
 ```
 
-93 tests, about 3 seconds. They use a temporary database and the offline rules, so they never touch your data and never call the paid API.
+97 tests, about 3 seconds. They use a temporary database and the offline rules, so they never touch your data and never call the paid API.
 
 | File | Covers |
 |---|---|

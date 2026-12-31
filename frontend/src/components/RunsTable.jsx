@@ -24,7 +24,7 @@ export default function RunsTable({ runs, onRefresh, updatedAt }) {
         <RefreshButton onRefresh={onRefresh} updatedAt={updatedAt} />
       </div>
       <section className="panel flush">
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="All refunds table">
           <table>
             <thead>
               <tr><th>Requested</th><th>Order</th><th className="num">Asked</th><th>Agent suggested</th><th className="num">Refunded</th><th>Status</th></tr>

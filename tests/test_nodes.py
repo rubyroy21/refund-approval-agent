@@ -120,6 +120,16 @@ def test_assess_falls_back_to_rules_when_the_ai_fails(monkeypatch, provider):
     state = run_intake_and_assess(reason="It arrived broken")
     assert state["ai_source"] == "rules"
     assert state["decision"] == "approve"
+    entry = database.list_audit()[0]
+    assert entry["actor"] == "agent (rules)" and "didn't answer" in entry["details"]
+
+
+@pytest.mark.parametrize("code, words", [(429, "limit"), (403, "refused"), (404, "not found"), (503, "busy")])
+def test_the_failure_reason_is_short_and_hides_the_full_error(code, words):
+    err = RuntimeError("full error text with private details")
+    err.status_code = code
+    assert words in nodes.explain_failure(err)
+    assert "private" not in nodes.explain_failure(err)
 
 
 def test_assess_writes_a_drafted_audit_entry():
