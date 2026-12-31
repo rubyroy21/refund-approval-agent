@@ -15,6 +15,7 @@ os.environ["CHECKPOINT_PATH"] = os.path.join(_test_dir, "checkpoints.db")
 os.environ["AI_MODE"] = "rules"
 os.environ["REFUND_THRESHOLD"] = "100"
 os.environ["ANTHROPIC_API_KEY"] = ""
+os.environ["GEMINI_API_KEY"] = ""
 # Two made-up reviewer accounts that exist only while the tests run.
 os.environ["REVIEWERS"] = "priya:test-pass-priya:Priya (Finance),sam:test-pass-sam:Sam (Finance)"
 os.environ["ALLOW_SIGNUP"] = "true"

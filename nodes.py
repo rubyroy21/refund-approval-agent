@@ -14,6 +14,7 @@ import json
 from typing import Optional, TypedDict
 
 import anthropic
+from google import genai
 from langgraph.types import interrupt
 
 import config
@@ -41,7 +42,7 @@ class RefundState(TypedDict, total=False):
     decision: str                 # "approve" | "partial" | "deny"
     amount: float
     decision_reason: str
-    ai_source: str                # "claude" or "rules"
+    ai_source: str                # "gemini", "claude" or "rules"
 
     # gate (the final say)
     needs_review: bool
@@ -84,7 +85,7 @@ Store policy:
 - Deny if the reason is not a valid refund reason or nothing is refundable.
 Keep the reason short (one sentence) and polite; it may be shown to a staff reviewer."""
 
-# The exact JSON shape we want back from Claude.
+# The exact JSON shape we want back from the AI.
 DECISION_SCHEMA = {
     "type": "object",
     "properties": {
@@ -97,10 +98,10 @@ DECISION_SCHEMA = {
 }
 
 
-def ask_claude(state: RefundState) -> dict:
-    """Ask Claude for a decision. Returns {"decision", "amount", "reason"}."""
+def describe_request(state: RefundState) -> str:
+    """The refund request written out as text for the AI to read."""
     order = state["order"]
-    request_text = (
+    return (
         f"Order {order['order_id']}: {order['product']}, paid {format_inr(order['amount_paid'])} "
         f"on {order['order_date']}.\n"
         f"Refundable amount left: {format_inr(state['refundable_amount'])}\n"
@@ -108,12 +109,31 @@ def ask_claude(state: RefundState) -> dict:
         f"Customer's reason: {state['customer_reason']}"
     )
 
+
+def ask_gemini(state: RefundState) -> dict:
+    """Ask Google Gemini for a decision. Returns {"decision", "amount", "reason"}."""
+    client = genai.Client(api_key=config.GEMINI_API_KEY)
+    interaction = client.interactions.create(
+        model=config.GEMINI_MODEL,
+        system_instruction=REFUND_POLICY,
+        input=describe_request(state),
+        # Make Gemini answer in exactly our JSON shape:
+        response_format={"type": "text", "mime_type": "application/json", "schema": DECISION_SCHEMA},
+        generation_config={"thinking_level": "low"},   # a short decision, so keep it quick
+        store=False,                                   # don't keep customer requests at Google
+        timeout=30,                                    # seconds; after that the rules take over
+    )
+    return json.loads(interaction.output_text)
+
+
+def ask_claude(state: RefundState) -> dict:
+    """Ask Claude for a decision. Returns {"decision", "amount", "reason"}."""
     client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from the environment
     response = client.beta.messages.create(
         model=config.CLAUDE_MODEL,
         max_tokens=2000,
         system=REFUND_POLICY,
-        messages=[{"role": "user", "content": request_text}],
+        messages=[{"role": "user", "content": describe_request(state)}],
         # Make Claude answer in exactly our JSON shape:
         output_config={"effort": "low", "format": {"type": "json_schema", "schema": DECISION_SCHEMA}},
         # If the model declines, Anthropic retries on a recommended fallback model:
@@ -157,12 +177,12 @@ def assess(state: RefundState) -> dict:
         draft = {"decision": "deny", "amount": 0.0,
                  "reason": "This order has already been fully refunded."}
         source = "rules"
-    elif config.USE_REAL_AI:
+    elif config.AI_PROVIDER != "rules":
+        source = config.AI_PROVIDER
         try:
-            draft = ask_claude(state)
-            source = "claude"
+            draft = ask_gemini(state) if source == "gemini" else ask_claude(state)
         except Exception as err:  # no internet, bad key, refusal... keep the demo running
-            print(f"[assess] Claude unavailable ({err}); using offline rules instead.")
+            print(f"[assess] {source} unavailable ({err}); using offline rules instead.")
             draft = ask_rules(state)
             source = "rules"
     else:

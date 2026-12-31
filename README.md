@@ -4,7 +4,7 @@ An AI agent that drafts refund decisions for an online store in India.
 **Small refunds are paid automatically. Anything above a set amount (default ₹100) pauses and waits for a person** to approve, edit or reject it.
 Every step is written to an audit log, so Finance can see who decided what, and when.
 
-Built with **LangGraph** (agent graph with human-in-the-loop), **Claude** (decision drafting), **FastAPI** (API), **React** (reviewer UI) and **SQLite** (mock data, audit log and graph checkpoints), packaged with **Docker**.
+Built with **LangGraph** (agent graph with human-in-the-loop), **Gemini** or **Claude** (decision drafting), **FastAPI** (API), **React** (reviewer UI) and **SQLite** (mock data, audit log and graph checkpoints), packaged with **Docker**.
 
 ---
 
@@ -43,12 +43,12 @@ flowchart LR
         checkpoints[("checkpoints.db<br/>paused graph runs")]
     end
 
-    claude["Claude API<br/>claude-opus-5-5"]
+    ai["Gemini API (gemini-helium)<br/>or Claude API"]
 
     reviewer --> ui --> api
     customer --> api
     api --> graph
-    graph -- "assess: draft decision" --> claude
+    graph -- "assess: draft decision" --> ai
     graph --> refunds
     graph -- "SqliteSaver checkpointer" --> checkpoints
 ```
@@ -74,7 +74,7 @@ flowchart TD
 | Step | File | What it does |
 |---|---|---|
 | `intake` | `nodes.py` | Reads the request (order id, reason, amount) and looks the order up in the mock `orders` table. Subtracts anything already refunded. |
-| `assess` | `nodes.py` | Claude drafts a decision (`approve`, `partial` or `deny`), an amount and a short reason, as structured JSON. Without an API key (or if the call fails) a rule-based fallback is used. The amount is always clamped to what can be refunded. |
+| `assess` | `nodes.py` | The AI (Gemini, or Claude) drafts a decision (`approve`, `partial` or `deny`), an amount and a short reason, as structured JSON. Without an API key (or if the call fails) a rule-based fallback is used. The amount is always clamped to what can be refunded. |
 | `gate` | `nodes.py` | If the amount at stake is above the threshold, calls LangGraph's `interrupt()`: the run is saved to `checkpoints.db` and pauses. Otherwise it continues automatically. |
 | `execute` | `nodes.py` | Records the refund in the mock `payments` table. |
 | `notify` | `nodes.py` | Drafts the message to the customer. |
@@ -90,7 +90,7 @@ You need [Docker](https://docs.docker.com/get-docker/) with Docker Compose.
 ```bash
 git clone https://github.com/rubyroy21/refund-approval-agent.git
 cd refund-approval-agent
-cp .env.example .env        # then set reviewer passwords (and optionally ANTHROPIC_API_KEY)
+cp .env.example .env        # then set reviewer passwords (and optionally GEMINI_API_KEY)
 docker compose up --build
 ```
 
@@ -156,9 +156,11 @@ All settings come from environment variables (or `.env`). See [`.env.example`](.
 | Variable | Default | Meaning |
 |---|---|---|
 | `REFUND_THRESHOLD` | `100` | Refunds above this many rupees need a human reviewer. |
-| `ANTHROPIC_API_KEY` | *(empty)* | Claude API key. Empty = offline rules. Never commit it. |
-| `CLAUDE_MODEL` | `claude-opus-5-5` | Model that drafts decisions. |
-| `AI_MODE` | `auto` | `auto` (Claude if a key is set), `claude`, or `rules` (always offline). |
+| `GEMINI_API_KEY` | *(empty)* | Google Gemini key ([free tier](https://aistudio.google.com/apikey)). Never commit it. |
+| `GEMINI_MODEL` | `gemini-helium` | Gemini model that drafts decisions. |
+| `ANTHROPIC_API_KEY` | *(empty)* | Claude key, if you prefer Claude. With no key at all, the offline rules are used. |
+| `CLAUDE_MODEL` | `claude-opus-5-5` | Claude model that drafts decisions. |
+| `AI_MODE` | `auto` | `auto` (Gemini if its key is set, else Claude, else rules), `gemini`, `claude`, or `rules`. |
 | `DATABASE_PATH` | `refunds.db` (`/data/refunds.db` in Docker) | Orders, payments, requests and audit log. |
 | `CHECKPOINT_PATH` | `checkpoints.db` (`/data/checkpoints.db` in Docker) | LangGraph checkpoints (paused runs). |
 | `REVIEWERS` | *(empty)* | Reviewer accounts: `username:password:Display name`, comma-separated. Never commit it. |
@@ -214,11 +216,11 @@ python3 -m venv .venv
 .venv/bin/pytest -v
 ```
 
-85 tests, about 3 seconds. They use a temporary database and the offline rules, so they never touch your data and never call the paid API.
+93 tests, about 3 seconds. They use a temporary database and the offline rules, so they never touch your data and never call the paid API.
 
 | File | Covers |
 |---|---|
-| `tests/test_nodes.py` | Each graph step: order lookup, rule decisions, AI amount clamping, fallback when Claude fails, customer messages. |
+| `tests/test_nodes.py` | Each graph step: order lookup, rule decisions, AI amount clamping, choosing the AI, fallback when it fails, customer messages. |
 | `tests/test_graph.py` | Auto refunds, pausing at the gate, approve / edit / reject, threshold from config, no double refunds, **pending refund survives a restart**. |
 | `tests/test_api.py` | Every endpoint and error code; sign-in (wrong password, expired / tampered tokens); reviewer pages need sign-in; the audit log uses the signed-in name; the four-eyes rule. |
 | `tests/test_money.py` | Rupee formatting with Indian digit grouping (₹1,00,000). |
@@ -237,7 +239,7 @@ The app is one Docker image. Any host that can run `docker compose up` with a pe
 
    | Variable | Value |
    |---|---|
-   | `ANTHROPIC_API_KEY` | your Claude API key |
+   | `GEMINI_API_KEY` | your Gemini API key |
    | `REVIEWERS` | `username:password:Display name`, comma-separated |
    | `SECRET_KEY` | output of `python3 -c "import secrets; print(secrets.token_hex(32))"` |
    | `REFUND_THRESHOLD` | `100` |
@@ -259,7 +261,7 @@ cp .env.example .env && nano .env           # settings below
 docker compose up -d --build
 ```
 
-In `.env`, set `ANTHROPIC_API_KEY`, `REVIEWERS` (your own passwords), `SECRET_KEY`, and these two for HTTPS:
+In `.env`, set `GEMINI_API_KEY`, `REVIEWERS` (your own passwords), `SECRET_KEY`, and these two for HTTPS:
 
 ```bash
 COMPOSE_PROFILES=https
@@ -294,7 +296,7 @@ A real export from three runs: one paid automatically, one edited by Finance, on
 | 2026-12-02 07:17:26 | `377695d2d4` | system | sent_for_review | ₹54,990 | Above the ₹100 threshold |
 | 2026-12-02 07:17:26 | `377695d2d4` | Sam (Support) | rejected | ₹0 | Damage was caused by a drop, not a defect. |
 
-Actors: `customer` (a request from the public page) or a reviewer's name (a request a reviewer entered), `agent (claude)` or `agent (rules)` (the draft), `system` (automatic steps and payments), or the **signed-in reviewer's name** (human decisions). The full log is at `GET /audit` and on the *Audit log* page.
+Actors: `customer` (a request from the public page) or a reviewer's name (a request a reviewer entered), `agent (gemini)`, `agent (claude)` or `agent (rules)` (the draft), `system` (automatic steps and payments), or the **signed-in reviewer's name** (human decisions). The full log is at `GET /audit` and on the *Audit log* page.
 
 ---
 
@@ -336,9 +338,9 @@ AGENTS.md            guidance for AI coding agents working on this repo
 ## Design decisions
 
 - **Human-in-the-loop with `interrupt()`:** the gate pauses inside the graph, so the review is part of the agent's own flow, not a side process. The checkpointer makes the pause durable.
-- **Never trust the model blindly:** Claude must answer in a fixed JSON schema; amounts are clamped to what can be refunded; a deny means ₹0.
+- **Never trust the model blindly:** the AI must answer in a fixed JSON schema; amounts are clamped to what can be refunded; a deny means ₹0.
 - **Review cannot be skipped:** the gate uses the larger of the requested and drafted amounts.
-- **Always works:** if Claude is unavailable, offline rules draft the decision, and a server-side fallback model is used if the main model declines.
+- **Always works:** if the AI is unavailable, offline rules draft the decision, and the audit log shows which one was used.
 - **Accountability:** reviewers sign in, and the audit log records the signed-in account (not a typed name); every step is logged with a UTC timestamp.
 - **Four eyes:** a reviewer cannot decide a refund they entered themselves.
 - **No double refunds:** refunds already paid for an order are subtracted before deciding; a refund can be decided only once (`409`).

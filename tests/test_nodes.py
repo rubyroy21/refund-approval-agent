@@ -1,4 +1,6 @@
 """Tests for the individual graph steps in nodes.py (no graph, no server)."""
+from types import SimpleNamespace
+
 import pytest
 
 import config
@@ -72,13 +74,49 @@ def test_assess_never_lets_the_ai_overpay(monkeypatch):
     assert state["amount"] == 99.0
 
 
-def test_assess_falls_back_to_rules_when_claude_fails(monkeypatch):
-    monkeypatch.setattr(config, "USE_REAL_AI", True)
+@pytest.mark.parametrize("mode, gemini_key, claude_key, expected", [
+    ("auto", "g", "", "gemini"),
+    ("auto", "", "c", "claude"),
+    ("auto", "g", "c", "gemini"),
+    ("auto", "", "", "rules"),
+    ("rules", "g", "c", "rules"),
+    ("claude", "g", "c", "claude"),
+])
+def test_choosing_the_ai(mode, gemini_key, claude_key, expected):
+    assert config.choose_ai(mode, gemini_key, claude_key) == expected
 
-    def broken_claude(state):
+
+class FakeGemini:
+    """Stands in for Google's client, so the tests never call the real AI."""
+    answer = '{"decision": "approve", "amount": 99999, "reason": "Arrived broken."}'
+    sent = {}
+
+    def __init__(self, api_key):
+        self.interactions = self
+
+    def create(self, **request):
+        FakeGemini.sent = request
+        return SimpleNamespace(output_text=self.answer)
+
+
+def test_gemini_drafts_the_decision_and_is_still_clamped(monkeypatch):
+    monkeypatch.setattr(config, "AI_PROVIDER", "gemini")
+    monkeypatch.setattr(nodes.genai, "Client", FakeGemini)
+    state = run_intake_and_assess(order_id="1001", reason="It arrived broken")
+    assert state["ai_source"] == "gemini"
+    assert state["amount"] == 99.0                          # not the 99,999 it asked for
+    assert "It arrived broken" in FakeGemini.sent["input"]
+    assert FakeGemini.sent["store"] is False
+    assert database.list_audit()[0]["actor"] == "agent (gemini)"
+
+
+@pytest.mark.parametrize("provider", ["gemini", "claude"])
+def test_assess_falls_back_to_rules_when_the_ai_fails(monkeypatch, provider):
+    def broken(state):
         raise RuntimeError("no internet")
 
-    monkeypatch.setattr(nodes, "ask_claude", broken_claude)
+    monkeypatch.setattr(config, "AI_PROVIDER", provider)
+    monkeypatch.setattr(nodes, f"ask_{provider}", broken)
     state = run_intake_and_assess(reason="It arrived broken")
     assert state["ai_source"] == "rules"
     assert state["decision"] == "approve"

@@ -18,7 +18,7 @@ Keep code **simple, readable and commented for a beginner**. Prefer clear over c
 |---|---|
 | Agent graph | LangGraph (`interrupt()` + `Command(resume=...)`) |
 | Checkpointer | `SqliteSaver` → `checkpoints.db` (must live on a persistent volume in Docker) |
-| LLM | Anthropic SDK, model `claude-opus-5-5`, structured JSON output, server-side fallback |
+| LLM | Google Gemini (`gemini-helium`, Interactions API, `store=False`) or Claude (`claude-opus-5-5`); both return the same JSON schema. `config.AI_PROVIDER` picks one |
 | Offline fallback | Keyword rules in `nodes.ask_rules` (used when no API key, or `AI_MODE=rules`) |
 | API | FastAPI + Uvicorn |
 | Mock data | SQLite `refunds.db`: `orders`, `refund_requests`, `payments`, `audit_log` |
@@ -128,7 +128,7 @@ docker compose down                                                   # stop (da
        (errors: 404 unknown id, 409 already decided, 422 bad input)
 - [x] 6. React frontend: stats, flow diagram, orders, new-request form, pending list with
        Approve / Edit / Reject, all runs, audit log (no polling: loads once, reloads after each action, plus a Refresh button)
-- [x] 7. Tests (pytest, 85): nodes, graph pause/resume/restart, API endpoints and error codes
+- [x] 7. Tests (pytest, 93): nodes, graph pause/resume/restart, API endpoints and error codes
 - [x] 8. `Dockerfile` + `docker-compose.yml` with a persistent volume for both SQLite files
        (verified: pending refund survives `restart` and `down`/`up`)
 - [x] 9. README: architecture diagram, run, deploy, tests, threshold setting, audit log sample; push to GitHub

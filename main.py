@@ -195,8 +195,8 @@ def get_config():
     """Tell the page which settings we are using (never the API key or any password)."""
     return {
         "threshold": config.REFUND_THRESHOLD,
-        "ai_mode": "Claude" if config.USE_REAL_AI else "Offline rules",
-        "model": config.CLAUDE_MODEL if config.USE_REAL_AI else None,
+        "ai_mode": {"gemini": "Gemini", "claude": "Claude", "rules": "Offline rules"}[config.AI_PROVIDER],
+        "model": {"gemini": config.GEMINI_MODEL, "claude": config.CLAUDE_MODEL, "rules": None}[config.AI_PROVIDER],
         "reviewers_configured": bool(auth.REVIEWERS),
         "signup_enabled": config.ALLOW_SIGNUP,
     }
