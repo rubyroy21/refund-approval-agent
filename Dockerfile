@@ -35,7 +35,9 @@ COPY --from=frontend /frontend/dist ./frontend/dist
 # Run as a normal user, not root (safer), and let it write to /data.
 RUN useradd --create-home appuser && mkdir -p /data && chown appuser /data
 USER appuser
-VOLUME ["/data"]
+# There is no VOLUME line here on purpose: Railway does not allow it.
+# The persistent volume is attached to /data from outside instead
+# (by docker-compose.yml, or in the Railway dashboard).
 
 EXPOSE 8000
 

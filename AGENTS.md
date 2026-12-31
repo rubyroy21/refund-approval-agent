@@ -93,6 +93,8 @@ START → intake → assess → gate ─(final amount > 0)→ execute → notify
   (named volume `refund-data`), port from `$PORT`, `HEALTHCHECK` hits `/health`. `.env` is read at runtime via
   `env_file` and is excluded by `.dockerignore`, so keys never get baked into the image.
   New Python files must be added to the `COPY` line in the `Dockerfile`.
+- Railway: `railway.json` + a volume mounted at `/data` + `RAILWAY_RUN_UID=0` (its volumes are owned by root).
+  Never add a `VOLUME` line to the `Dockerfile`; Railway rejects it.
 - HTTPS on a public server: the `caddy` service (`Caddyfile`) starts only with `COMPOSE_PROFILES=https` and serves
   `SITE_DOMAIN`. The app's own port is bound to 127.0.0.1, so the public can only reach it through Caddy.
 - Every behavior change needs a test; run `.venv/bin/pytest` before finishing. Tests must never call the real AI.

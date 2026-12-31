@@ -224,6 +224,25 @@ python3 -m venv .venv
 
 The app is one Docker image. Any host that can run `docker compose up` with a persistent disk works.
 
+**On Railway (HTTPS included):**
+
+1. In [Railway](https://railway.com), create a project from this GitHub repo. It builds the `Dockerfile` and reads [`railway.json`](railway.json).
+2. Attach a **volume** to the service with mount path **`/data`**. Without it, every restart loses the data.
+3. Set these variables on the service:
+
+   | Variable | Value |
+   |---|---|
+   | `ANTHROPIC_API_KEY` | your Claude API key |
+   | `REVIEWERS` | `username:password:Display name`, comma-separated |
+   | `SECRET_KEY` | output of `python3 -c "import secrets; print(secrets.token_hex(32))"` |
+   | `REFUND_THRESHOLD` | `100` |
+   | `PORT` | `8000` |
+   | `RAILWAY_RUN_UID` | `0` (Railway mounts volumes as root, so the app needs this to write to `/data`) |
+
+4. Under *Settings → Networking*, generate a domain (port `8000`), then open `https://<domain>/health`.
+
+To see a pending refund survive a restart, use *Restart* on the current deployment.
+
 **On a Linux server (Ubuntu, with ports 80 and 443 open):**
 
 ```bash
@@ -302,6 +321,7 @@ frontend/            React (Vite) UI: public customer page + sign-in; reviewer s
 tests/               pytest suite
 Dockerfile           Node stage builds the UI, Python stage runs the app (non-root)
 docker-compose.yml   the app + the refund-data volume at /data; optional Caddy for HTTPS
+railway.json         Railway settings (use the Dockerfile, check /health)
 Caddyfile            HTTPS settings for a public server
 AGENTS.md            guidance for AI coding agents working on this repo
 ```
